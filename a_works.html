@@ -1,0 +1,1763 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A-Works 연차 · 대체휴가</title>
+  <!-- Pretendard Font -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS (Excel Export / Import) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- Top Sticky Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3.5 gap-3">
+        <!-- Brand & Sync Status -->
+        <div class="flex items-center justify-between md:justify-start gap-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-sm shadow-indigo-200 shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h1 id="app-title-heading" class="text-base sm:text-lg font-bold tracking-tight text-slate-900">A-Works 연차 · 대체휴가</h1>
+                <span id="sync-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
+                  연결 중...
+                </span>
+              </div>
+              <p class="text-xs text-slate-500">
+                누적 데이터 <span id="header-record-count" class="font-semibold text-slate-700 tabular-nums">0건</span> · 실시간 공유 대장
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Year Selector & Actions -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Year Switcher -->
+          <div id="year-switcher" class="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/60">
+            <button data-year="2026" class="year-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all tabular-nums text-slate-600 hover:text-slate-900">2026년</button>
+            <button data-year="2027" class="year-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all tabular-nums bg-white text-indigo-600 shadow-sm">2027년</button>
+            <button data-year="2028" class="year-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all tabular-nums text-slate-600 hover:text-slate-900">2028년</button>
+          </div>
+
+          <!-- Excel Download Dropdown -->
+          <div class="relative" id="export-dropdown-wrap">
+            <button id="btn-export-toggle" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white text-emerald-700 border border-emerald-200 hover:bg-emerald-50 transition-colors shadow-sm">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+              </svg>
+              엑셀 다운로드
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div id="export-menu" class="hidden absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-40">
+              <button id="btn-export-full" class="w-full px-4 py-2.5 text-left hover:bg-slate-50 flex items-start gap-2.5 transition-colors">
+                <svg class="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                <div>
+                  <div class="text-xs font-semibold text-slate-800">통합 대장 (.xlsx)</div>
+                  <div class="text-[11px] text-slate-500">Summary + RAW + Master 시트</div>
+                </div>
+              </button>
+              <button id="btn-export-raw" class="w-full px-4 py-2.5 text-left hover:bg-slate-50 flex items-start gap-2.5 transition-colors">
+                <svg class="w-4 h-4 text-indigo-600 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+                <div>
+                  <div class="text-xs font-semibold text-slate-800">RAW 데이터만 (.xlsx)</div>
+                  <div id="export-raw-sub" class="text-[11px] text-slate-500">전체 플랫 테이블</div>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Payout Settlement Button -->
+          <button id="btn-open-payout" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors shadow-sm">
+            <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M9 10h6M9 14h6M12 7v10"></path></svg>
+            수당 지급 정산
+          </button>
+
+          <!-- Add Leave Button -->
+          <button id="btn-open-add" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 active:scale-[0.98] transition-all shadow-sm shadow-indigo-200">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            휴가 등록
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-1 -mb-px overflow-x-auto" id="main-tabs">
+        <button data-tab="summary" class="tab-btn inline-flex items-center gap-1.5 px-4 py-3 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 whitespace-nowrap">
+          잔여 현황
+        </button>
+        <button data-tab="monthly" class="tab-btn inline-flex items-center gap-1.5 px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">
+          월별 현황
+        </button>
+        <button data-tab="raw" class="tab-btn inline-flex items-center gap-1.5 px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">
+          상세 내역 (RAW)
+          <span id="tab-raw-badge" class="px-1.5 py-0.5 rounded-md text-[11px] bg-slate-100 text-slate-500 tabular-nums">0</span>
+        </button>
+        <button data-tab="settings" class="tab-btn inline-flex items-center gap-1.5 px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">
+          설정
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main id="main-content" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- Rendered dynamically by JS -->
+  </main>
+
+  <!-- Slide-Over Employee Detail Drawer -->
+  <div id="detail-drawer-backdrop" class="hidden fixed inset-0 z-40 flex justify-end bg-slate-900/40 backdrop-blur-[2px]">
+    <div id="detail-drawer-panel" class="w-full max-w-xl bg-white h-full shadow-2xl flex flex-col overflow-hidden"></div>
+  </div>
+
+  <!-- Add / Edit Leave Modal -->
+  <div id="leave-modal-backdrop" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-[2px] p-4 overflow-y-auto">
+    <div id="leave-modal-panel" class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden my-auto"></div>
+  </div>
+
+  <!-- Payout Settlement Modal -->
+  <div id="payout-modal-backdrop" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-[2px] p-4 overflow-y-auto">
+    <div id="payout-modal-panel" class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto"></div>
+  </div>
+
+  <!-- Custom Confirm Dialog -->
+  <div id="confirm-modal-backdrop" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-[2px] p-4">
+    <div id="confirm-modal-panel" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200"></div>
+  </div>
+
+  <!-- Hidden Excel File Input -->
+  <input id="excel-file-input" type="file" accept=".xlsx,.xls" class="hidden" />
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 pointer-events-none"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // ★ [사용자 설정 영역] 제목 변경 및 GitHub Pages용 Firebase 키 입력 ★
+    // =========================================================================
+    // 1. 웹앱 제목 (브라우저 탭, 상단 헤더, 다운로드되는 엑셀 파일명에 자동 적용됩니다)
+    const APP_TITLE = "A-Works OOO : 연차 · 대체휴가";
+
+    // 2. GitHub Pages 배포 시 본인 Firebase 프로젝트의 firebaseConfig 값을 아래에 붙여넣으세요.
+    const MANUAL_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyB0s-qHYfIdS4JmNHb8nN3o7d2p7GNsZBQ",
+      authDomain: "aworks-345fc.firebaseapp.com",
+      projectId: "aworks-345fc",
+      storageBucket: "aworks-345fc.firebasestorage.app",
+      messagingSenderId: "495654309703",
+      appId: "1:495654309703:web:5192327aad0da5efb1c662"
+    };
+    // =========================================================================
+
+    // Apply APP_TITLE immediately
+    document.title = APP_TITLE;
+    document.getElementById("app-title-heading").textContent = APP_TITLE;
+
+    // =========================================================================
+    // Initial Seed Data (Exact data from 연차관리대장_2026_2027_v3.xlsx)
+    // =========================================================================
+    const INITIAL_EMPLOYEES = [
+      {"name":"윤현실","position":"과장","hireDate":"2025-07-01","status":"재직","resignDate":"","note":""},
+      {"name":"임효정","position":"사원","hireDate":"2025-10-01","status":"재직","resignDate":"","note":""},
+      {"name":"김성진","position":"부장","hireDate":"2026-01-05","status":"재직","resignDate":"","note":""},
+      {"name":"유하영","position":"과장","hireDate":"2026-01-05","status":"재직","resignDate":"","note":""},
+      {"name":"이시원","position":"사원","hireDate":"2026-07-20","status":"재직","resignDate":"","note":""},
+      {"name":"최재혁","position":"팀장","hireDate":"2026-08-18","status":"재직","resignDate":"","note":""},
+      {"name":"이지원","position":"과장","hireDate":"2026-09-01","status":"재직","resignDate":"","note":""}
+    ];
+
+    const INITIAL_HOLIDAYS = [
+      {"date":"2026-01-01","name":"신정"},{"date":"2026-02-16","name":"설날 연휴"},{"date":"2026-02-17","name":"설날"},{"date":"2026-02-18","name":"설날 연휴"},{"date":"2026-03-01","name":"삼일절"},{"date":"2026-03-02","name":"삼일절 대체공휴일"},{"date":"2026-05-01","name":"근로자의 날"},{"date":"2026-05-05","name":"어린이날"},{"date":"2026-05-24","name":"부처님오신날"},{"date":"2026-05-25","name":"부처님오신날 대체공휴일"},{"date":"2026-06-03","name":"제9회 전국동시지방선거"},{"date":"2026-06-06","name":"현충일"},{"date":"2026-08-15","name":"광복절"},{"date":"2026-08-17","name":"광복절 대체공휴일"},{"date":"2026-09-24","name":"추석 연휴"},{"date":"2026-09-25","name":"추석"},{"date":"2026-09-26","name":"추석 연휴"},{"date":"2026-10-03","name":"개천절"},{"date":"2026-10-05","name":"개천절 대체공휴일"},{"date":"2026-10-09","name":"한글날"},{"date":"2026-12-25","name":"성탄절"},
+      {"date":"2027-01-01","name":"신정"},{"date":"2027-02-06","name":"설날 연휴"},{"date":"2027-02-07","name":"설날"},{"date":"2027-02-08","name":"설날 연휴"},{"date":"2027-02-09","name":"설날 대체공휴일"},{"date":"2027-03-01","name":"삼일절"},{"date":"2027-05-01","name":"근로자의 날"},{"date":"2027-05-05","name":"어린이날"},{"date":"2027-05-13","name":"부처님오신날"},{"date":"2027-06-06","name":"현충일"},{"date":"2027-08-15","name":"광복절"},{"date":"2027-08-16","name":"광복절 대체공휴일"},{"date":"2027-09-14","name":"추석 연휴"},{"date":"2027-09-15","name":"추석"},{"date":"2027-09-16","name":"추석 연휴"},{"date":"2027-10-03","name":"개천절"},{"date":"2027-10-04","name":"개천절 대체공휴일"},{"date":"2027-10-09","name":"한글날"},{"date":"2027-10-11","name":"한글날 대체공휴일"},{"date":"2027-12-25","name":"성탄절"},{"date":"2027-12-27","name":"성탄절 대체공휴일"}
+    ];
+
+    const INITIAL_RAW_TUPLES = [["2026-01-01","","윤현실","연차","발생","기타",14,"연차 발생","","2026년 발생연차"],["2026-01-01","","임효정","연차","발생","기타",13,"연차 발생","","2026년 발생연차"],["2026-01-02","2026-01-02","윤현실","연차","사용","종일","","연차 사용","",""],["2026-01-05","","김성진","연차","발생","기타",11,"연차 발생","","2026년 발생연차"],["2026-01-05","","유하영","연차","발생","기타",11,"연차 발생","","2026년 발생연차"],["2026-01-31","2026-01-31","김성진","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-01-31","2026-01-31","유하영","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-02-14","2026-02-14","유하영","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-02-15","2026-02-15","유하영","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-02-16","2026-02-16","김성진","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-02-16","2026-02-16","유하영","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-02-17","2026-02-17","김성진","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-02-17","2026-02-17","유하영","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-02-18","2026-02-18","김성진","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-02-18","2026-02-18","유하영","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-02-20","2026-02-20","김성진","대체휴가","사용","종일","","대휴 사용","2026-01-31",""],["2026-02-20","2026-02-20","유하영","대체휴가","사용","종일","","대휴 사용","2026-01-31",""],["2026-02-27","2026-02-27","유하영","대체휴가","사용","종일","","대휴 사용","2026-02-14",""],["2026-03-01","2026-03-01","유하영","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-03-03","2026-03-03","김성진","대체휴가","사용","종일","","대휴 사용","2026-02-16",""],["2026-03-03","2026-03-05","윤현실","연차","사용","종일","","연차 사용","",""],["2026-03-09","2026-03-09","유하영","대체휴가","사용","반차","","대휴 사용","2026-02-15",""],["2026-03-13","2026-03-13","유하영","대체휴가","사용","종일","","대휴 사용","2026-02-16",""],["2026-03-19","2026-03-19","유하영","대체휴가","사용","종일","","대휴 사용","2026-02-17",""],["2026-03-20","2026-03-20","유하영","대체휴가","사용","종일","","대휴 사용","2026-02-18",""],["2026-03-23","2026-03-23","유하영","대체휴가","사용","종일","","대휴 사용","2026-03-01",""],["2026-03-30","2026-03-30","김성진","대체휴가","사용","종일","","대휴 사용","2026-02-17",""],["2026-04-02","2026-04-02","김성진","연차","사용","종일","","연차 사용","",""],["2026-04-03","2026-04-03","윤현실","연차","사용","종일","","연차 사용","",""],["2026-04-13","2026-04-13","김성진","대체휴가","사용","종일","","대휴 사용","2026-02-18",""],["2026-04-18","2026-04-18","유하영","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-04-19","2026-04-19","윤현실","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-04-21","2026-04-21","김성진","연차","사용","종일","","연차 사용","",""],["2026-04-21","2026-04-21","유하영","대체휴가","사용","종일","","대휴 사용","2026-04-18",""],["2026-04-23","2026-04-23","윤현실","대체휴가","사용","종일","","대휴 사용","2026-04-19",""],["2026-05-01","2026-05-01","김성진","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-05-01","2026-05-01","유하영","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-05-04","2026-05-04","윤현실","연차","사용","종일","","연차 사용","",""],["2026-05-05","2026-05-05","김성진","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-05-05","2026-05-05","유하영","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-05-09","2026-05-09","김성진","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-05-09","2026-05-09","유하영","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-05-10","2026-05-10","김성진","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-05-10","2026-05-10","유하영","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-05-12","2026-05-12","임효정","대체휴가","발생","종일","","주말/공휴일 근무","","평일 발생(원본 기재)"],["2026-05-13","2026-05-13","임효정","대체휴가","발생","종일","","주말/공휴일 근무","","평일 발생(원본 기재)"],["2026-05-16","2026-05-16","김성진","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-05-16","2026-05-16","유하영","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-05-17","2026-05-17","김성진","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-05-17","2026-05-17","유하영","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-05-17","2026-05-17","임효정","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-05-19","2026-05-19","김성진","대체휴가","사용","종일","","대휴 사용","2026-05-01",""],["2026-05-19","2026-05-19","유하영","대체휴가","사용","종일","","대휴 사용","2026-05-01",""],["2026-05-19","2026-05-19","임효정","대체휴가","사용","종일","","대휴 사용","2026-05-17",""],["2026-05-23","2026-05-23","유하영","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-05-24","2026-05-24","임효정","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-06-04","2026-06-05","윤현실","연차","사용","종일","","연차 사용","",""],["2026-06-05","2026-06-05","김성진","대체휴가","사용","종일","","대휴 사용","2026-05-05",""],["2026-06-05","2026-06-05","유하영","대체휴가","사용","종일","","대휴 사용","2026-05-05",""],["2026-06-05","2026-06-05","임효정","대체휴가","사용","종일","","대휴 사용","2026-05-12",""],["2026-06-12","2026-06-12","유하영","대체휴가","사용","종일","","대휴 사용","2026-05-09",""],["2026-06-20","2026-06-20","김성진","대체휴가","발생","종일","","주말/공휴일 근무","","※ 원본 AD8·AE8에 6/20 2건 연속 기재(중복 여부 확인 권장)"],["2026-06-20","2026-06-20","김성진","대체휴가","발생","종일","","주말/공휴일 근무","","※ 원본 AD8·AE8에 6/20 2건 연속 기재(중복 여부 확인 권장)"],["2026-06-20","2026-06-20","유하영","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-06-21","2026-06-21","김성진","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-06-21","2026-06-21","유하영","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-06-26","2026-06-26","유하영","대체휴가","사용","종일","","대휴 사용","2026-05-10",""],["2026-06-26","2026-06-26","임효정","대체휴가","사용","반차","","대휴 사용","2026-05-13",""],["2026-06-29","2026-06-29","김성진","대체휴가","사용","종일","","대휴 사용","2026-05-09",""],["2026-06-30","2026-06-30","김성진","대체휴가","사용","종일","","대휴 사용","2026-05-10",""],["2026-07-03","2026-07-03","임효정","대체휴가","사용","반차","","대휴 사용","2026-05-13",""],["2026-07-05","2026-07-05","유하영","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-07-11","2026-07-11","김성진","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-07-11","2026-07-11","유하영","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-07-14","2026-07-14","임효정","대체휴가","사용","반차","","대휴 사용","2026-05-24",""],["2026-07-17","2026-07-17","김성진","대체휴가","발생","반차","","주말/공휴일 근무","",""],["2026-07-20","","이시원","연차","발생","기타",5,"연차 발생","","2026년 발생연차"],["2026-07-25","2026-07-25","김성진","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-07-25","2026-07-25","유하영","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-07-25","2026-07-25","이시원","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-08-03","2026-08-10","임효정","연차","사용","기타",6,"연차 사용","","날짜 임의 기입"],["2026-08-03","2026-08-03","김성진","대체휴가","사용","종일","","대휴 사용","2026-05-16",""],["2026-08-03","2026-08-03","유하영","대체휴가","사용","종일","","대휴 사용","2026-05-16",""],["2026-08-04","2026-08-04","임효정","대체휴가","사용","반차","","대휴 사용","2026-05-24",""],["2026-08-18","","최재혁","연차","발생","기타",4,"연차 발생","","2026년 발생연차"],["2026-08-22","2026-08-22","김성진","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-08-22","2026-08-22","유하영","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-08-22","2026-08-22","이시원","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-08-24","2026-08-24","이시원","대체휴가","사용","종일","","대휴 사용","2026-07-25",""],["2026-08-28","2026-08-28","유하영","대체휴가","사용","종일","","대휴 사용","2026-05-17",""],["2026-09-01","","이지원","연차","발생","기타",3,"연차 발생","","2026년 발생연차"],["2026-09-01","2026-09-01","임효정","연차","사용","종일","","연차 사용","",""],["2026-09-02","2026-09-02","이시원","대체휴가","사용","반차","","대휴 사용","2026-08-22",""],["2026-09-03","2026-09-03","윤현실","연차","사용","종일","","연차 사용","",""],["2026-09-03","2026-09-03","임효정","연차","사용","2시간","","반반차 사용","",""],["2026-09-05","2026-09-05","김성진","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-09-05","2026-09-05","유하영","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-09-05","2026-09-05","이시원","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-09-05","2026-09-05","최재혁","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-09-06","2026-09-06","김성진","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-09-06","2026-09-06","유하영","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-09-06","2026-09-06","이시원","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-09-06","2026-09-06","최재혁","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-09-10","2026-09-10","김성진","대체휴가","사용","종일","","대휴 사용","2026-05-17",""],["2026-09-10","2026-09-10","임효정","연차","사용","2시간","","반반차 사용","",""],["2026-09-17","2026-09-17","임효정","연차","사용","2시간","","반반차 사용","",""],["2026-09-19","2026-09-19","김성진","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-09-19","2026-09-19","유하영","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-09-19","2026-09-19","이시원","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-09-19","2026-09-19","이지원","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-09-19","2026-09-19","최재혁","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-09-21","2026-09-21","김성진","대체휴가","발생","반차","","주말/공휴일 근무","",""],["2026-09-21","2026-09-21","유하영","대체휴가","발생","반차","","주말/공휴일 근무","",""],["2026-09-21","2026-09-21","이시원","대체휴가","발생","반차","","주말/공휴일 근무","",""],["2026-09-22","2026-09-22","김성진","대체휴가","사용","반차","","대휴 사용","2026-09-21",""],["2026-09-22","2026-09-22","유하영","대체휴가","사용","반차","","대휴 사용","2026-09-21",""],["2026-09-22","2026-09-22","이시원","대체휴가","사용","반차","","대휴 사용","2026-09-21",""],["2026-09-23","2026-09-23","김성진","대체휴가","사용","종일","","대휴 사용","2026-06-20",""],["2026-09-23","2026-09-23","이시원","대체휴가","사용","종일","","대휴 사용","2026-09-06",""],["2026-09-29","2026-09-29","최재혁","대체휴가","사용","반차","","대휴 사용","2026-09-05",""],["2026-10-01","2026-10-01","임효정","연차","사용","2시간","","반반차 사용","",""],["2026-10-06","2026-10-06","유하영","대체휴가","사용","종일","","대휴 사용","2026-05-23",""],["2026-10-06","2026-10-06","이시원","대체휴가","사용","종일","","대휴 사용","2026-09-19",""],["2026-10-07","2026-10-08","윤현실","연차","사용","종일","","연차 사용","",""],["2026-10-07","2026-10-08","이시원","연차","사용","종일","","연차 사용","",""],["2026-10-08","2026-10-08","임효정","연차","사용","2시간","","반반차 사용","",""],["2026-10-15","2026-10-15","임효정","연차","사용","2시간","","반반차 사용","",""],["2026-10-16","2026-10-16","유하영","대체휴가","사용","종일","","대휴 사용","2026-06-20",""],["2026-10-22","2026-10-22","임효정","연차","사용","2시간","","반반차 사용","",""],["2026-10-23","2026-10-23","이시원","대체휴가","사용","종일","","대휴 사용","2026-09-05",""],["2026-10-26","2026-10-26","김성진","대체휴가","사용","종일","","대휴 사용","2026-06-20",""],["2026-10-29","2026-10-29","김성진","대체휴가","사용","종일","","대휴 사용","2026-06-21",""],["2026-10-29","2026-10-29","임효정","연차","사용","2시간","","반반차 사용","",""],["2026-10-31","2026-10-31","김성진","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-10-31","2026-10-31","유하영","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-10-31","2026-10-31","이시원","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-11-03","2026-11-03","김성진","대체휴가","사용","반차","","대휴 사용","2026-07-17",""],["2026-11-05","2026-11-05","임효정","연차","사용","2시간","","반반차 사용","",""],["2026-11-07","2026-11-07","김성진","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-11-07","2026-11-07","이시원","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-11-09","2026-11-09","유하영","대체휴가","사용","종일","","대휴 사용","2026-06-21",""],["2026-11-09","2026-11-09","이시원","연차","사용","종일","","연차 사용","",""],["2026-11-11","2026-11-11","김성진","대체휴가","사용","종일","","대휴 사용","2026-07-11",""],["2026-11-11","2026-11-11","유하영","대체휴가","사용","종일","","대휴 사용","2026-07-05",""],["2026-11-11","2026-11-11","이시원","대체휴가","사용","종일","","대휴 사용","2026-10-31",""],["2026-11-12","2026-11-13","윤현실","연차","사용","종일","","연차 사용","",""],["2026-11-12","2026-11-12","임효정","연차","사용","2시간","","반반차 사용","",""],["2026-11-13","2026-11-13","이시원","대체휴가","사용","반차","","대휴 사용","2026-08-22",""],["2026-11-19","2026-11-19","임효정","연차","사용","2시간","","반반차 사용","",""],["2026-11-21","2026-11-21","김성진","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-11-21","2026-11-21","유하영","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-11-21","2026-11-21","이시원","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-11-26","2026-11-26","임효정","연차","사용","2시간","","반반차 사용","",""],["2026-11-28","2026-11-28","김성진","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-11-28","2026-11-28","유하영","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-11-28","2026-11-28","이시원","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-11-28","2026-11-28","이지원","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-11-28","2026-11-28","최재혁","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-11-29","2026-11-29","이지원","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-11-29","2026-11-29","최재혁","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-11-30","2026-11-30","김성진","대체휴가","사용","종일","","대휴 사용","2026-08-22",""],["2026-11-30","2026-11-30","유하영","대체휴가","사용","종일","","대휴 사용","2026-07-11",""],["2026-11-30","2026-11-30","이시원","대체휴가","사용","종일","","대휴 사용","2026-11-07",""],["2026-12-01","2026-12-01","임효정","연차","사용","종일","","연차 사용","",""],["2026-12-01","2026-12-01","최재혁","대체휴가","사용","반차","","대휴 사용","2026-09-05",""],["2026-12-02","2026-12-02","이지원","대체휴가","사용","종일","","대휴 사용","2026-09-19",""],["2026-12-02","2026-12-02","최재혁","대체휴가","사용","종일","","대휴 사용","2026-09-06",""],["2026-12-03","2026-12-03","이지원","대체휴가","사용","종일","","대휴 사용","2026-11-28",""],["2026-12-03","2026-12-03","임효정","연차","사용","2시간","","반반차 사용","",""],["2026-12-03","2026-12-03","최재혁","대체휴가","사용","종일","","대휴 사용","2026-09-19",""],["2026-12-04","2026-12-04","김성진","대체휴가","사용","종일","","대휴 사용","2026-07-25",""],["2026-12-04","2026-12-08","이지원","연차","사용","종일","","연차 사용","",""],["2026-12-04","2026-12-08","최재혁","연차","사용","종일","","연차 사용","",""],["2026-12-10","2026-12-10","임효정","연차","사용","2시간","","반반차 사용","",""],["2026-12-11","2026-12-11","유하영","대체휴가","사용","종일","","대휴 사용","2026-07-25",""],["2026-12-11","2026-12-11","이시원","대체휴가","사용","종일","","대휴 사용","2026-11-21",""],["2026-12-18","2026-12-18","임효정","연차","사용","2시간","","반반차 사용","",""],["2026-12-19","2026-12-19","김성진","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-12-19","2026-12-19","유하영","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-12-19","2026-12-19","이시원","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-12-19","2026-12-19","이지원","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-12-19","2026-12-19","최재혁","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-12-23","2026-12-23","윤현실","연차","사용","종일","","연차 사용","",""],["2026-12-24","2026-12-24","임효정","연차","사용","2시간","","반반차 사용","",""],["2026-12-25","2026-12-25","김성진","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-12-25","2026-12-25","유하영","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-12-25","2026-12-25","이시원","대체휴가","발생","종일","","주말/공휴일 근무","",""],["2026-12-31","2026-12-31","임효정","연차","사용","종일","","연차 사용","",""],["2027-01-01","","김성진","연차","발생","기타",15,"연차 발생","","2027년 발생연차"],["2027-01-01","","유하영","연차","발생","기타",15,"연차 발생","","2027년 발생연차"],["2027-01-01","","윤현실","연차","발생","기타",15,"연차 발생","","2027년 발생연차"],["2027-01-01","","이시원","연차","발생","기타",13,"연차 발생","","2027년 발생연차"],["2027-01-01","","이지원","연차","발생","기타",13,"연차 발생","","2027년 발생연차"],["2027-01-01","","임효정","연차","발생","기타",15,"연차 발생","","2027년 발생연차"],["2027-01-01","","최재혁","연차","발생","기타",13,"연차 발생","","2027년 발생연차"],["2027-01-08","2027-01-12","김성진","연차","사용","종일","","연차 사용","",""]];
+
+    function buildInitialRecords() {
+      return INITIAL_RAW_TUPLES.map((t, i) => ({
+        id: `seed-${String(i + 1).padStart(4, '0')}`,
+        startDate: t[0],
+        endDate: t[1],
+        name: t[2],
+        category: t[3],
+        type: t[4],
+        unit: t[5],
+        directInput: t[6] === '' ? '' : Number(t[6]),
+        reason: t[7],
+        compOriginDate: t[8],
+        note: t[9]
+      }));
+    }
+
+    // =========================================================================
+    // Application State
+    // =========================================================================
+    const state = {
+      employees: structuredClone(INITIAL_EMPLOYEES),
+      holidays: structuredClone(INITIAL_HOLIDAYS),
+      records: buildInitialRecords(),
+      selectedYear: 2027,
+      activeTab: 'summary', // 'summary' | 'monthly' | 'raw' | 'settings'
+      monthlyCategory: '연차',
+      rawFilters: { year: 'all', name: 'all', category: 'all', type: 'all', search: '' },
+      detailEmployee: null,
+      detailYearFilter: 'all',
+      syncMode: 'connecting' // 'connecting' | 'cloud' | 'saving' | 'local'
+    };
+
+    let db = null;
+    let stateDocRef = null;
+    const LOCAL_STORAGE_KEY = "aworks_leave_state_v1";
+
+    // =========================================================================
+    // Date & Calculation Utilities (100% Match with Excel v3)
+    // =========================================================================
+    const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+
+    function formatNum(num) {
+      const n = round2(num || 0);
+      if (Object.is(n, -0)) return '0';
+      return Number.isInteger(n) ? String(n) : String(n);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function parseYMD(str) {
+      if (!str || typeof str !== 'string') return null;
+      const p = str.split('-').map(Number);
+      if (p.length !== 3 || p.some(isNaN)) return null;
+      return new Date(p[0], p[1] - 1, p[2]);
+    }
+
+    function toYMD(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getHolidaySet() {
+      return new Set(state.holidays.map((h) => h.date));
+    }
+
+    function countBusinessDays(startStr, endStr, holidaySet) {
+      const s = parseYMD(startStr);
+      const e = parseYMD(endStr);
+      if (!s || !e || e < s) return 0;
+      let count = 0;
+      const cur = new Date(s.getTime());
+      while (cur <= e) {
+        const dow = cur.getDay();
+        const ymd = toYMD(cur);
+        if (dow !== 0 && dow !== 6 && !holidaySet.has(ymd)) count++;
+        cur.setDate(cur.getDate() + 1);
+      }
+      return count;
+    }
+
+    function countCalendarDays(startStr, endStr) {
+      const s = parseYMD(startStr);
+      const e = parseYMD(endStr);
+      if (!s || !e || e < s) return 0;
+      return Math.round((e.getTime() - s.getTime()) / 86400000) + 1;
+    }
+
+    function getUnitWeight(unit) {
+      if (unit === '종일') return 1;
+      if (unit === '반차') return 0.5;
+      if (unit === '2시간') return 0.25;
+      return 0;
+    }
+
+    function enrichRecord(rec, holidaySet) {
+      const startDate = rec.startDate || '';
+      const effEnd = rec.endDate && rec.endDate > startDate ? rec.endDate : startDate;
+      const year = startDate ? Number(startDate.slice(0, 4)) : 0;
+      const month = startDate ? Number(startDate.slice(5, 7)) : 0;
+
+      let days = 0;
+      const calSpan = countCalendarDays(startDate, effEnd);
+      const span = rec.type === '사용' ? countBusinessDays(startDate, effEnd, holidaySet) : calSpan;
+
+      if (rec.directInput !== '' && rec.directInput !== null && rec.directInput !== undefined && !isNaN(Number(rec.directInput))) {
+        days = round2(Number(rec.directInput));
+      } else {
+        days = round2(getUnitWeight(rec.unit) * span);
+      }
+
+      const appliedDays = (rec.type === '발생' || rec.type === '이월') ? days : round2(-days);
+      return { ...rec, year, month, days, appliedDays, span, calSpan };
+    }
+
+    function getEnrichedRecords() {
+      const hSet = getHolidaySet();
+      return state.records
+        .map((r) => enrichRecord(r, hSet))
+        .sort((a, b) => a.startDate.localeCompare(b.startDate));
+    }
+
+    function computeSummariesForYear(targetYear, enriched = getEnrichedRecords()) {
+      return state.employees.map((emp) => {
+        let annualGrant = 0, annualUsed = 0, annualRemaining = 0;
+        let compGrant = 0, compUsed = 0, compRemaining = 0;
+        const monthlyAnnual = Array(12).fill(0);
+        const monthlyComp = Array(12).fill(0);
+
+        enriched.forEach((r) => {
+          if (r.name !== emp.name) return;
+          if (r.category === '연차') {
+            if (r.year === targetYear) {
+              if (r.appliedDays > 0) annualGrant += r.appliedDays;
+              if (r.type === '사용') {
+                annualUsed += r.days;
+                if (r.month >= 1 && r.month <= 12) monthlyAnnual[r.month - 1] += r.days;
+              }
+              annualRemaining += r.appliedDays;
+            }
+          } else if (r.category === '대체휴가') {
+            if (r.year === targetYear) {
+              if (r.appliedDays > 0) compGrant += r.appliedDays;
+              if (r.type === '사용') {
+                compUsed += r.days;
+                if (r.month >= 1 && r.month <= 12) monthlyComp[r.month - 1] += r.days;
+              }
+            }
+            if (r.year <= targetYear) {
+              compRemaining += r.appliedDays;
+            }
+          }
+        });
+
+        annualGrant = round2(annualGrant);
+        annualUsed = round2(annualUsed);
+        annualRemaining = round2(annualRemaining);
+        compGrant = round2(compGrant);
+        compUsed = round2(compUsed);
+        compRemaining = round2(compRemaining);
+        const totalRemaining = round2(annualRemaining + compRemaining);
+
+        return {
+          ...emp,
+          annualGrant, annualUsed, annualRemaining,
+          compGrant, compUsed, compRemaining,
+          totalRemaining,
+          monthlyAnnual: monthlyAnnual.map(round2),
+          monthlyComp: monthlyComp.map(round2)
+        };
+      });
+    }
+
+    function getUnusedCompGrants(empName, enriched = getEnrichedRecords()) {
+      const map = new Map();
+      enriched.forEach((r) => {
+        if (r.name !== empName || r.category !== '대체휴가') return;
+        if (r.type === '발생' || r.type === '이월') {
+          const cur = map.get(r.startDate) || { date: r.startDate, granted: 0, used: 0 };
+          cur.granted = round2(cur.granted + r.days);
+          map.set(r.startDate, cur);
+        }
+      });
+      enriched.forEach((r) => {
+        if (r.name !== empName || r.category !== '대체휴가') return;
+        if (r.type === '사용' && r.compOriginDate && map.has(r.compOriginDate)) {
+          const cur = map.get(r.compOriginDate);
+          cur.used = round2(cur.used + r.days);
+        }
+      });
+      return Array.from(map.values())
+        .map((x) => ({ ...x, remaining: round2(x.granted - x.used) }))
+        .filter((x) => x.remaining > 0.001)
+        .sort((a, b) => a.date.localeCompare(b.date));
+    }
+
+    function getDefaultReason(category, type, unit) {
+      if (category === '연차' && type === '사용') {
+        if (unit === '반차') return '반차 사용';
+        if (unit === '2시간') return '반반차 사용';
+        return '연차 사용';
+      }
+      if (type === '수당지급') return '미사용 수당정산';
+      if (category === '대체휴가' && type === '사용') return '대휴 사용';
+      if (category === '대체휴가' && type === '발생') return '주말/공휴일 근무';
+      if (category === '연차' && type === '발생') return '연차 발생';
+      return `${category} ${type}`;
+    }
+
+    function excelSerialToYMD(val) {
+      if (!val) return '';
+      if (typeof val === 'string') {
+        const s = val.trim();
+        if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+        const d = new Date(s);
+        return isNaN(d.getTime()) ? '' : toYMD(d);
+      }
+      if (typeof val === 'number') {
+        const d = new Date(Math.floor(val - 25569) * 86400 * 1000);
+        return toYMD(new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+      }
+      if (val instanceof Date && !isNaN(val.getTime())) return toYMD(val);
+      return '';
+    }
+
+    // =========================================================================
+    // Storage & Real-Time Cloud Sync (Firebase Firestore + Local Fallback)
+    // =========================================================================
+    function updateSyncBadge(mode) {
+      state.syncMode = mode;
+      const el = document.getElementById("sync-badge");
+      if (!el) return;
+      if (mode === 'cloud') {
+        el.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/70";
+        el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> 실시간 동기화 중`;
+      } else if (mode === 'saving' || mode === 'connecting') {
+        el.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200/70";
+        el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span> 동기화 중...`;
+      } else {
+        el.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200";
+        el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> 로컬 저장 모드`;
+      }
+    }
+
+    function saveLocalFallback() {
+      try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify({
+          employees: state.employees,
+          holidays: state.holidays,
+          records: state.records
+        }));
+      } catch (e) {}
+    }
+
+    function loadLocalFallback() {
+      try {
+        const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.employees)) state.employees = parsed.employees;
+          if (Array.isArray(parsed.holidays)) state.holidays = parsed.holidays;
+          if (Array.isArray(parsed.records)) state.records = parsed.records;
+        }
+      } catch (e) {}
+    }
+
+    async function persistState() {
+      saveLocalFallback();
+      if (stateDocRef) {
+        updateSyncBadge('saving');
+        try {
+          await setDoc(stateDocRef, {
+            employees: state.employees,
+            holidays: state.holidays,
+            records: state.records,
+            updatedAt: new Date().toISOString()
+          });
+          updateSyncBadge('cloud');
+        } catch (err) {
+          console.error("Firestore save error:", err);
+          updateSyncBadge('local');
+          showToast("클라우드 저장 실패 (권한/네트워크 확인 필요)", "error");
+        }
+      }
+      renderAll();
+    }
+
+    async function initStorage() {
+      let config = null;
+      let useCanvasPath = false;
+
+      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+        try {
+          config = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+          useCanvasPath = true;
+        } catch (e) {}
+      } else if (MANUAL_FIREBASE_CONFIG && MANUAL_FIREBASE_CONFIG.apiKey) {
+        config = MANUAL_FIREBASE_CONFIG;
+      }
+
+      if (!config) {
+        loadLocalFallback();
+        updateSyncBadge('local');
+        renderAll();
+        return;
+      }
+
+      try {
+        const app = initializeApp(config);
+        const auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (useCanvasPath) {
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
+          const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+          stateDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'leave_app', 'state');
+        } else {
+          // For GitHub Pages manual Firebase config: gracefully try anonymous auth, proceed even if disabled
+          try { await signInAnonymously(auth); } catch (e) {}
+          stateDocRef = doc(db, 'aworks_leave', 'main_state');
+        }
+
+        let seeded = false;
+        onSnapshot(
+          stateDocRef,
+          async (snap) => {
+            if (snap.exists()) {
+              const data = snap.data();
+              if (Array.isArray(data.employees)) state.employees = data.employees;
+              if (Array.isArray(data.holidays)) state.holidays = data.holidays;
+              if (Array.isArray(data.records)) state.records = data.records;
+              saveLocalFallback();
+              updateSyncBadge('cloud');
+              renderAll();
+            } else if (!seeded) {
+              seeded = true;
+              updateSyncBadge('saving');
+              await setDoc(stateDocRef, {
+                employees: state.employees,
+                holidays: state.holidays,
+                records: state.records,
+                updatedAt: new Date().toISOString()
+              });
+              updateSyncBadge('cloud');
+              renderAll();
+            }
+          },
+          (err) => {
+            console.error("Firestore snapshot error:", err);
+            loadLocalFallback();
+            updateSyncBadge('local');
+            renderAll();
+          }
+        );
+      } catch (err) {
+        console.error("Firebase init error:", err);
+        loadLocalFallback();
+        updateSyncBadge('local');
+        renderAll();
+      }
+    }
+
+    // =========================================================================
+    // Toast & Custom Confirm Dialog (No alert / confirm)
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(message, type = 'success') {
+      const container = document.getElementById("toast-container");
+      const bg = type === 'error' ? 'bg-rose-600 border-rose-700' : 'bg-slate-900 border-slate-800';
+      const iconColor = type === 'error' ? 'text-white' : 'text-emerald-400';
+      container.innerHTML = `
+        <div class="flex items-center gap-2 px-4 py-3 rounded-xl shadow-lg text-xs font-semibold text-white border ${bg}">
+          <span class="${iconColor}">●</span>
+          <span>${escapeHtml(message)}</span>
+        </div>`;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { container.innerHTML = ''; }, 3000);
+    }
+
+    function openConfirm({ title, message, confirmText = '확인', danger = false, onConfirm }) {
+      const backdrop = document.getElementById("confirm-modal-backdrop");
+      const panel = document.getElementById("confirm-modal-panel");
+      panel.innerHTML = `
+        <h3 class="text-base font-bold text-slate-900">${escapeHtml(title)}</h3>
+        <p class="text-sm text-slate-600 mt-2 leading-relaxed">${escapeHtml(message)}</p>
+        <div class="mt-6 flex items-center justify-end gap-2">
+          <button id="confirm-cancel" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">취소</button>
+          <button id="confirm-ok" class="px-4 py-2 rounded-xl text-xs font-semibold text-white ${danger ? 'bg-rose-600 hover:bg-rose-700' : 'bg-indigo-600 hover:bg-indigo-700'}">${escapeHtml(confirmText)}</button>
+        </div>`;
+      backdrop.classList.remove("hidden");
+      document.getElementById("confirm-cancel").onclick = () => backdrop.classList.add("hidden");
+      document.getElementById("confirm-ok").onclick = async () => {
+        backdrop.classList.add("hidden");
+        await onConfirm();
+      };
+    }
+
+    // =========================================================================
+    // Badge Helper
+    // =========================================================================
+    function renderTypeBadge(type) {
+      const styles = {
+        발생: 'bg-emerald-50 text-emerald-700 border-emerald-200/70',
+        이월: 'bg-emerald-50 text-emerald-700 border-emerald-200/70',
+        사용: 'bg-rose-50 text-rose-700 border-rose-200/70',
+        소멸: 'bg-amber-50 text-amber-700 border-amber-200/70',
+        수당지급: 'bg-slate-100 text-slate-700 border-slate-200'
+      };
+      return `<span class="inline-flex px-2 py-0.5 rounded-md text-[11px] font-semibold border ${styles[type] || styles['사용']}">${escapeHtml(type)}</span>`;
+    }
+
+    // =========================================================================
+    // Main Render Dispatcher
+    // =========================================================================
+    function renderAll() {
+      document.getElementById("header-record-count").textContent = `${state.records.length}건`;
+      document.getElementById("tab-raw-badge").textContent = state.records.length;
+      document.getElementById("export-raw-sub").textContent = `전체 ${state.records.length}건 플랫 테이블`;
+
+      // Update Year Buttons
+      document.querySelectorAll(".year-btn").forEach((btn) => {
+        const y = Number(btn.dataset.year);
+        if (y === state.selectedYear) {
+          btn.className = "year-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all tabular-nums bg-white text-indigo-600 shadow-sm";
+        } else {
+          btn.className = "year-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all tabular-nums text-slate-600 hover:text-slate-900";
+        }
+      });
+
+      // Update Tab Buttons
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        const active = btn.dataset.tab === state.activeTab;
+        btn.className = `tab-btn inline-flex items-center gap-1.5 px-4 py-3 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap ${
+          active ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
+        }`;
+      });
+
+      const container = document.getElementById("main-content");
+      if (state.activeTab === 'summary') renderSummaryTab(container);
+      else if (state.activeTab === 'monthly') renderMonthlyTab(container);
+      else if (state.activeTab === 'raw') renderRawTab(container);
+      else if (state.activeTab === 'settings') renderSettingsTab(container);
+
+      if (state.detailEmployee) renderDetailDrawer();
+    }
+
+    // =========================================================================
+    // Tab 1: 잔여 현황 (NO top 4 KPI cards!)
+    // =========================================================================
+    function renderSummaryTab(container) {
+      const summaries = computeSummariesForYear(state.selectedYear);
+      const totals = summaries.reduce((a, c) => ({
+        annualGrant: round2(a.annualGrant + c.annualGrant),
+        annualUsed: round2(a.annualUsed + c.annualUsed),
+        annualRemaining: round2(a.annualRemaining + c.annualRemaining),
+        compGrant: round2(a.compGrant + c.compGrant),
+        compUsed: round2(a.compUsed + c.compUsed),
+        compRemaining: round2(a.compRemaining + c.compRemaining),
+        totalRemaining: round2(a.totalRemaining + c.totalRemaining)
+      }), { annualGrant: 0, annualUsed: 0, annualRemaining: 0, compGrant: 0, compUsed: 0, compRemaining: 0, totalRemaining: 0 });
+
+      container.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100">
+            <h2 class="text-base font-bold text-slate-900">${state.selectedYear}년 직원별 잔여 연차 · 대체휴가 현황</h2>
+            <p class="text-xs text-slate-500 mt-0.5">대체휴가 잔여는 ${state.selectedYear}년 이하 누적(이월 포함) 기준이며, 직원을 클릭하면 미사용 대휴 발생일과 상세 내역을 볼 수 있습니다.</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50/80 border-b border-slate-200/80 text-[11px] font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">
+                  <th class="py-3 px-5">성명 / 직급</th>
+                  <th class="py-3 px-3 text-right">연차 발생</th>
+                  <th class="py-3 px-3 text-right">연차 사용</th>
+                  <th class="py-3 px-3 text-right bg-indigo-50/40 text-indigo-700">연차 잔여(A)</th>
+                  <th class="py-3 px-3 text-right">대휴 발생</th>
+                  <th class="py-3 px-3 text-right">대휴 사용</th>
+                  <th class="py-3 px-3 text-right bg-emerald-50/40 text-emerald-700">대휴 누적잔여(B)</th>
+                  <th class="py-3 px-4 text-right font-bold text-slate-800">총 잔여(A+B)</th>
+                  <th class="py-3 px-5 text-right">작업</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-sm">
+                ${summaries.map((emp) => `
+                  <tr class="emp-row hover:bg-slate-50/90 transition-colors cursor-pointer" data-emp="${escapeHtml(emp.name)}">
+                    <td class="py-3.5 px-5 whitespace-nowrap">
+                      <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-full bg-indigo-50 text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0">${escapeHtml(emp.name.slice(0, 1))}</div>
+                        <div>
+                          <div class="font-semibold text-slate-900 flex items-center gap-1.5">
+                            ${escapeHtml(emp.name)}
+                            ${emp.status !== '재직' ? `<span class="px-1.5 py-0.5 text-[10px] rounded bg-slate-100 text-slate-500">${escapeHtml(emp.status)}</span>` : ''}
+                          </div>
+                          <div class="text-xs text-slate-400">${escapeHtml(emp.position)}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="py-3.5 px-3 text-right tabular-nums text-slate-600">${formatNum(emp.annualGrant)}</td>
+                    <td class="py-3.5 px-3 text-right tabular-nums text-slate-600">${formatNum(emp.annualUsed)}</td>
+                    <td class="py-3.5 px-3 text-right tabular-nums font-bold text-indigo-700 bg-indigo-50/20">${formatNum(emp.annualRemaining)}</td>
+                    <td class="py-3.5 px-3 text-right tabular-nums text-slate-600">${formatNum(emp.compGrant)}</td>
+                    <td class="py-3.5 px-3 text-right tabular-nums text-slate-600">${formatNum(emp.compUsed)}</td>
+                    <td class="py-3.5 px-3 text-right tabular-nums font-bold text-emerald-700 bg-emerald-50/20">${formatNum(emp.compRemaining)}</td>
+                    <td class="py-3.5 px-4 text-right tabular-nums font-extrabold text-slate-900 whitespace-nowrap">${formatNum(emp.totalRemaining)}일</td>
+                    <td class="py-3.5 px-5 text-right whitespace-nowrap">
+                      <button class="quick-add-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-colors" data-emp="${escapeHtml(emp.name)}">+ 등록</button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+              <tfoot>
+                <tr class="bg-slate-50 border-t-2 border-slate-200 text-sm font-bold text-slate-900 whitespace-nowrap">
+                  <td class="py-3.5 px-5">합계 (${summaries.length}명)</td>
+                  <td class="py-3.5 px-3 text-right tabular-nums">${formatNum(totals.annualGrant)}</td>
+                  <td class="py-3.5 px-3 text-right tabular-nums">${formatNum(totals.annualUsed)}</td>
+                  <td class="py-3.5 px-3 text-right tabular-nums text-indigo-700 bg-indigo-50/40">${formatNum(totals.annualRemaining)}</td>
+                  <td class="py-3.5 px-3 text-right tabular-nums">${formatNum(totals.compGrant)}</td>
+                  <td class="py-3.5 px-3 text-right tabular-nums">${formatNum(totals.compUsed)}</td>
+                  <td class="py-3.5 px-3 text-right tabular-nums text-emerald-700 bg-emerald-50/40">${formatNum(totals.compRemaining)}</td>
+                  <td class="py-3.5 px-4 text-right tabular-nums">${formatNum(totals.totalRemaining)}일</td>
+                  <td class="py-3.5 px-5"></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>`;
+
+      container.querySelectorAll(".emp-row").forEach((row) => {
+        row.onclick = () => {
+          state.detailEmployee = row.dataset.emp;
+          state.detailYearFilter = 'all';
+          renderDetailDrawer();
+        };
+      });
+      container.querySelectorAll(".quick-add-btn").forEach((btn) => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          openLeaveModal({ presetEmployee: btn.dataset.emp });
+        };
+      });
+    }
+
+    // =========================================================================
+    // Tab 2: 월별 현황
+    // =========================================================================
+    function renderMonthlyTab(container) {
+      const summaries = computeSummariesForYear(state.selectedYear);
+      const colTotals = Array(12).fill(0);
+      summaries.forEach((s) => {
+        const arr = state.monthlyCategory === '연차' ? s.monthlyAnnual : s.monthlyComp;
+        arr.forEach((v, i) => { colTotals[i] = round2(colTotals[i] + v); });
+      });
+      const grandTotal = round2(colTotals.reduce((a, b) => a + b, 0));
+
+      container.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">${state.selectedYear}년 월별 휴가 사용 현황 (1~12월)</h2>
+              <p class="text-xs text-slate-500 mt-0.5">선택한 연도의 월별 실제 사용 일수 집계표입니다.</p>
+            </div>
+            <div class="inline-flex bg-slate-100 p-1 rounded-xl self-start">
+              ${['연차', '대체휴가'].map((cat) => `
+                <button class="monthly-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${state.monthlyCategory === cat ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600'}" data-cat="${cat}">
+                  ${cat} 월별 사용
+                </button>
+              `).join('')}
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold whitespace-nowrap">
+                  <th class="py-3 px-4">성명</th>
+                  ${Array.from({ length: 12 }, (_, i) => `<th class="py-3 px-2 text-right">${i + 1}월</th>`).join('')}
+                  <th class="py-3 px-4 text-right text-slate-800">연간 합계</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${summaries.map((s) => {
+                  const arr = state.monthlyCategory === '연차' ? s.monthlyAnnual : s.monthlyComp;
+                  const sum = round2(arr.reduce((a, b) => a + b, 0));
+                  return `
+                    <tr class="hover:bg-slate-50/70 whitespace-nowrap">
+                      <td class="py-3 px-4 font-semibold text-slate-800">${escapeHtml(s.name)} <span class="text-slate-400 font-normal">${escapeHtml(s.position)}</span></td>
+                      ${arr.map((v) => `<td class="py-3 px-2 text-right tabular-nums ${v > 0 ? 'font-semibold text-indigo-600' : 'text-slate-300'}">${v > 0 ? formatNum(v) : '-'}</td>`).join('')}
+                      <td class="py-3 px-4 text-right tabular-nums font-bold text-slate-900">${formatNum(sum)}</td>
+                    </tr>`;
+                }).join('')}
+              </tbody>
+              <tfoot>
+                <tr class="bg-slate-50 border-t-2 border-slate-200 font-bold text-slate-900 whitespace-nowrap">
+                  <td class="py-3 px-4">월별 합계</td>
+                  ${colTotals.map((v) => `<td class="py-3 px-2 text-right tabular-nums">${v > 0 ? formatNum(v) : '-'}</td>`).join('')}
+                  <td class="py-3 px-4 text-right tabular-nums text-indigo-700">${formatNum(grandTotal)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>`;
+
+      container.querySelectorAll(".monthly-cat-btn").forEach((btn) => {
+        btn.onclick = () => {
+          state.monthlyCategory = btn.dataset.cat;
+          renderAll();
+        };
+      });
+    }
+
+    // =========================================================================
+    // Tab 3: 상세 내역 (RAW)
+    // =========================================================================
+    function getFilteredRawRecords() {
+      const f = state.rawFilters;
+      const q = f.search.trim().toLowerCase();
+      return [...getEnrichedRecords()].reverse().filter((r) => {
+        if (f.year !== 'all' && String(r.year) !== String(f.year)) return false;
+        if (f.name !== 'all' && r.name !== f.name) return false;
+        if (f.category !== 'all' && r.category !== f.category) return false;
+        if (f.type !== 'all' && r.type !== f.type) return false;
+        if (q) {
+          const hay = `${r.name} ${r.reason} ${r.note} ${r.startDate} ${r.compOriginDate}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderRawTab(container) {
+      const f = state.rawFilters;
+      const list = getFilteredRawRecords();
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="raw-search" type="text" value="${escapeHtml(f.search)}" placeholder="구분, 비고, 날짜 검색..." class="w-full sm:w-48 px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-indigo-500" />
+              <select id="raw-year" class="px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 bg-white">
+                <option value="all" ${f.year === 'all' ? 'selected' : ''}>전체 연도</option>
+                <option value="2026" ${f.year === '2026' ? 'selected' : ''}>2026년</option>
+                <option value="2027" ${f.year === '2027' ? 'selected' : ''}>2027년</option>
+                <option value="2028" ${f.year === '2028' ? 'selected' : ''}>2028년</option>
+              </select>
+              <select id="raw-name" class="px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 bg-white">
+                <option value="all" ${f.name === 'all' ? 'selected' : ''}>전체 직원</option>
+                ${state.employees.map((e) => `<option value="${escapeHtml(e.name)}" ${f.name === e.name ? 'selected' : ''}>${escapeHtml(e.name)}</option>`).join('')}
+              </select>
+              <select id="raw-cat" class="px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 bg-white">
+                <option value="all" ${f.category === 'all' ? 'selected' : ''}>전체 종류</option>
+                <option value="연차" ${f.category === '연차' ? 'selected' : ''}>연차</option>
+                <option value="대체휴가" ${f.category === '대체휴가' ? 'selected' : ''}>대체휴가</option>
+              </select>
+              <select id="raw-type" class="px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 bg-white">
+                <option value="all" ${f.type === 'all' ? 'selected' : ''}>전체 유형</option>
+                ${['발생', '사용', '이월', '소멸', '수당지급'].map((t) => `<option value="${t}" ${f.type === t ? 'selected' : ''}>${t}</option>`).join('')}
+              </select>
+            </div>
+            <div class="flex items-center justify-between lg:justify-end gap-3">
+              <span class="text-xs text-slate-500 tabular-nums">조회 <strong class="text-slate-800">${list.length}</strong>건</span>
+              <button id="btn-export-filtered-raw" class="px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100">필터 내역 엑셀 받기</button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 whitespace-nowrap">
+                    <th class="py-3 px-4">시작일</th>
+                    <th class="py-3 px-3">종료일</th>
+                    <th class="py-3 px-3">성명</th>
+                    <th class="py-3 px-3">휴가 종류</th>
+                    <th class="py-3 px-3">유형</th>
+                    <th class="py-3 px-3">단위</th>
+                    <th class="py-3 px-3">구분</th>
+                    <th class="py-3 px-3">대휴 발생일자</th>
+                    <th class="py-3 px-3 text-right">일수</th>
+                    <th class="py-3 px-3 text-right">적용일수</th>
+                    <th class="py-3 px-3">비고</th>
+                    <th class="py-3 px-4 text-right">관리</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-xs">
+                  ${list.length === 0 ? `<tr><td colspan="12" class="py-12 text-center text-slate-400">조건에 맞는 휴가 내역이 없습니다.</td></tr>` : list.map((r) => `
+                    <tr class="hover:bg-slate-50/80 whitespace-nowrap">
+                      <td class="py-2.5 px-4 font-medium tabular-nums text-slate-800">${escapeHtml(r.startDate)}</td>
+                      <td class="py-2.5 px-3 tabular-nums text-slate-500">${escapeHtml(r.endDate || '-')}</td>
+                      <td class="py-2.5 px-3 font-semibold text-slate-800">${escapeHtml(r.name)}</td>
+                      <td class="py-2.5 px-3"><span class="inline-flex px-2 py-0.5 rounded-md text-[11px] font-semibold ${r.category === '연차' ? 'bg-indigo-50 text-indigo-700' : 'bg-teal-50 text-teal-700'}">${escapeHtml(r.category)}</span></td>
+                      <td class="py-2.5 px-3">${renderTypeBadge(r.type)}</td>
+                      <td class="py-2.5 px-3 text-slate-600">${escapeHtml(r.unit)}${r.directInput !== '' ? ` <span class="text-[10px] text-slate-400">(${r.directInput})</span>` : ''}</td>
+                      <td class="py-2.5 px-3 text-slate-700 max-w-[180px] truncate" title="${escapeHtml(r.reason)}">${escapeHtml(r.reason || '-')}</td>
+                      <td class="py-2.5 px-3 tabular-nums text-slate-500">${escapeHtml(r.compOriginDate || '-')}</td>
+                      <td class="py-2.5 px-3 text-right tabular-nums font-medium text-slate-700">${formatNum(r.days)}</td>
+                      <td class="py-2.5 px-3 text-right tabular-nums font-bold ${r.appliedDays > 0 ? 'text-emerald-600' : 'text-rose-600'}">${r.appliedDays > 0 ? '+' + formatNum(r.appliedDays) : formatNum(r.appliedDays)}</td>
+                      <td class="py-2.5 px-3 text-slate-400 max-w-[180px] truncate" title="${escapeHtml(r.note)}">${escapeHtml(r.note || '')}</td>
+                      <td class="py-2.5 px-4 text-right">
+                        <button class="raw-edit-btn px-2 py-1 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50" data-id="${escapeHtml(r.id)}">수정</button>
+                        <button class="raw-del-btn px-2 py-1 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50" data-id="${escapeHtml(r.id)}">삭제</button>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>`;
+
+      document.getElementById("raw-search").oninput = (e) => { state.rawFilters.search = e.target.value; renderRawTab(container); };
+      document.getElementById("raw-year").onchange = (e) => { state.rawFilters.year = e.target.value; renderRawTab(container); };
+      document.getElementById("raw-name").onchange = (e) => { state.rawFilters.name = e.target.value; renderRawTab(container); };
+      document.getElementById("raw-cat").onchange = (e) => { state.rawFilters.category = e.target.value; renderRawTab(container); };
+      document.getElementById("raw-type").onchange = (e) => { state.rawFilters.type = e.target.value; renderRawTab(container); };
+      document.getElementById("btn-export-filtered-raw").onclick = () => exportRawOnly(true);
+
+      container.querySelectorAll(".raw-edit-btn").forEach((btn) => {
+        btn.onclick = () => {
+          const rec = state.records.find((x) => x.id === btn.dataset.id);
+          if (rec) openLeaveModal({ editingRecord: rec });
+        };
+      });
+      container.querySelectorAll(".raw-del-btn").forEach((btn) => {
+        btn.onclick = () => {
+          const rec = getEnrichedRecords().find((x) => x.id === btn.dataset.id);
+          if (rec) requestDeleteRecord(rec);
+        };
+      });
+    }
+
+    // =========================================================================
+    // Tab 4: 설정 (직원 명단, 공휴일, 엑셀 불러오기/초기화)
+    // =========================================================================
+    function renderSettingsTab(container) {
+      container.innerHTML = `
+        <div class="space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Employees -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-900">직원 명단 (Master)</h3>
+                <span class="text-xs text-slate-400">${state.employees.length}명</span>
+              </div>
+              <form id="form-add-emp" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <input id="new-emp-name" type="text" required placeholder="성명" class="px-3 py-2 text-xs rounded-xl border border-slate-200" />
+                <input id="new-emp-pos" type="text" value="사원" placeholder="직급" class="px-3 py-2 text-xs rounded-xl border border-slate-200" />
+                <input id="new-emp-hire" type="date" value="${state.selectedYear}-01-01" class="px-2.5 py-2 text-xs rounded-xl border border-slate-200" />
+                <button type="submit" class="px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700">추가</button>
+              </form>
+              <div class="divide-y divide-slate-100 max-h-64 overflow-y-auto">
+                ${state.employees.map((emp) => `
+                  <div class="py-2.5 flex items-center justify-between text-xs">
+                    <div>
+                      <span class="font-semibold text-slate-800">${escapeHtml(emp.name)}</span>
+                      <span class="text-slate-400 ml-1.5">${escapeHtml(emp.position)}</span>
+                      <span class="text-slate-400 ml-2 tabular-nums">입사 ${escapeHtml(emp.hireDate)}</span>
+                    </div>
+                    <button class="toggle-emp-btn px-2.5 py-1 rounded-md font-medium ${emp.status === '재직' ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}" data-name="${escapeHtml(emp.name)}">${escapeHtml(emp.status)}</button>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Holidays -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-900">공휴일 관리 (평일 자동 제외 기준)</h3>
+                <span class="text-xs text-slate-400">${state.holidays.length}일</span>
+              </div>
+              <form id="form-add-hol" class="flex gap-2">
+                <input id="new-hol-date" type="date" required value="${state.selectedYear}-01-01" class="px-2.5 py-2 text-xs rounded-xl border border-slate-200" />
+                <input id="new-hol-name" type="text" required placeholder="공휴일명 (예: 임시공휴일)" class="flex-1 px-3 py-2 text-xs rounded-xl border border-slate-200" />
+                <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700">추가</button>
+              </form>
+              <div class="divide-y divide-slate-100 max-h-64 overflow-y-auto">
+                ${state.holidays.map((h) => `
+                  <div class="py-2 flex items-center justify-between text-xs">
+                    <div class="flex items-center gap-2.5">
+                      <span class="font-mono text-slate-600">${escapeHtml(h.date)}</span>
+                      <span class="font-medium text-slate-800">${escapeHtml(h.name)}</span>
+                    </div>
+                    <button class="del-hol-btn px-2 py-0.5 text-slate-400 hover:text-rose-600" data-date="${escapeHtml(h.date)}">삭제</button>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+          <!-- Excel Import / Reset -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">엑셀 데이터 관리 및 초기화</h3>
+              <p class="text-xs text-slate-500 mt-0.5">기존 엑셀 파일(.xlsx)의 RAW/Master 시트를 불러오거나, 처음 업로드한 v3 원본 데이터로 되돌릴 수 있습니다.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btn-import-excel" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">엑셀 파일(.xlsx) 불러오기</button>
+              <button id="btn-reset-v3" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100">원본 v3 데이터로 초기화</button>
+            </div>
+          </div>
+        </div>`;
+
+      document.getElementById("form-add-emp").onsubmit = async (e) => {
+        e.preventDefault();
+        const name = document.getElementById("new-emp-name").value.trim();
+        const position = document.getElementById("new-emp-pos").value.trim() || '사원';
+        const hireDate = document.getElementById("new-emp-hire").value;
+        if (!name) return;
+        if (state.employees.some((x) => x.name === name)) return showToast("이미 등록된 성명입니다.", "error");
+        state.employees.push({ name, position, hireDate, status: '재직', resignDate: '', note: '' });
+        await persistState();
+        showToast(`${name}님이 추가되었습니다.`);
+      };
+
+      container.querySelectorAll(".toggle-emp-btn").forEach((btn) => {
+        btn.onclick = async () => {
+          state.employees = state.employees.map((e) => e.name === btn.dataset.name ? { ...e, status: e.status === '재직' ? '퇴사' : '재직' } : e);
+          await persistState();
+          showToast(`${btn.dataset.name}님의 재직 상태가 변경되었습니다.`);
+        };
+      });
+
+      document.getElementById("form-add-hol").onsubmit = async (e) => {
+        e.preventDefault();
+        const date = document.getElementById("new-hol-date").value;
+        const name = document.getElementById("new-hol-name").value.trim();
+        if (!date || !name) return;
+        if (state.holidays.some((h) => h.date === date)) return showToast("이미 등록된 날짜입니다.", "error");
+        state.holidays = [...state.holidays, { date, name }].sort((a, b) => a.date.localeCompare(b.date));
+        await persistState();
+        showToast("공휴일이 추가되었습니다.");
+      };
+
+      container.querySelectorAll(".del-hol-btn").forEach((btn) => {
+        btn.onclick = async () => {
+          state.holidays = state.holidays.filter((h) => h.date !== btn.dataset.date);
+          await persistState();
+          showToast("공휴일이 삭제되었습니다.");
+        };
+      });
+
+      document.getElementById("btn-import-excel").onclick = () => document.getElementById("excel-file-input").click();
+      document.getElementById("btn-reset-v3").onclick = () => {
+        openConfirm({
+          title: '원본 v3 데이터로 초기화',
+          message: '현재 저장된 모든 내역과 설정을 초기 엑셀(연차관리대장_2026_2027_v3.xlsx) 원본 데이터(196건)로 되돌리시겠습니까?',
+          confirmText: '초기화',
+          danger: true,
+          onConfirm: async () => {
+            state.employees = structuredClone(INITIAL_EMPLOYEES);
+            state.holidays = structuredClone(INITIAL_HOLIDAYS);
+            state.records = buildInitialRecords();
+            await persistState();
+            showToast("원본 v3 데이터로 초기화되었습니다.");
+          }
+        });
+      };
+    }
+
+    // =========================================================================
+    // Employee Detail Slide-Over Drawer
+    // =========================================================================
+    function renderDetailDrawer() {
+      const backdrop = document.getElementById("detail-drawer-backdrop");
+      const panel = document.getElementById("detail-drawer-panel");
+      if (!state.detailEmployee) {
+        backdrop.classList.add("hidden");
+        return;
+      }
+      const empName = state.detailEmployee;
+      const enriched = getEnrichedRecords();
+      const summary = computeSummariesForYear(state.selectedYear, enriched).find((s) => s.name === empName);
+      const unusedComp = getUnusedCompGrants(empName, enriched);
+      const empRecs = [...enriched].reverse().filter((r) => {
+        if (r.name !== empName) return false;
+        if (state.detailYearFilter !== 'all' && String(r.year) !== String(state.detailYearFilter)) return false;
+        return true;
+      });
+
+      panel.innerHTML = `
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-lg font-bold text-slate-900">${escapeHtml(empName)}</h2>
+              <span class="text-xs font-medium text-slate-500">${escapeHtml(summary?.position || '')}</span>
+            </div>
+            <p class="text-xs text-slate-400">입사일 ${escapeHtml(summary?.hireDate || '')} · ${state.selectedYear}년 기준</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="drawer-add-btn" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700">+ 휴가 등록</button>
+            <button id="drawer-close-btn" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 text-lg leading-none">✕</button>
+          </div>
+        </div>
+        <div class="flex-1 overflow-y-auto p-6 space-y-6">
+          ${summary ? `
+            <div class="grid grid-cols-3 gap-3">
+              <div class="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-100">
+                <div class="text-[11px] font-medium text-indigo-700">연차 잔여 (A)</div>
+                <div class="text-xl font-bold text-indigo-900 tabular-nums mt-1">${formatNum(summary.annualRemaining)}일</div>
+                <div class="text-[10px] text-indigo-600/80 mt-0.5 tabular-nums">발생 ${formatNum(summary.annualGrant)} / 사용 ${formatNum(summary.annualUsed)}</div>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-100">
+                <div class="text-[11px] font-medium text-emerald-700">대휴 누적잔여 (B)</div>
+                <div class="text-xl font-bold text-emerald-900 tabular-nums mt-1">${formatNum(summary.compRemaining)}일</div>
+                <div class="text-[10px] text-emerald-600/80 mt-0.5">이월 포함 누적</div>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-slate-900 text-white">
+                <div class="text-[11px] font-medium text-slate-300">총 잔여 (A+B)</div>
+                <div class="text-xl font-bold tabular-nums mt-1">${formatNum(summary.totalRemaining)}일</div>
+                <div class="text-[10px] text-slate-400 mt-0.5">${state.selectedYear}년 기준</div>
+              </div>
+            </div>` : ''}
+
+          <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/70">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs font-bold text-slate-800">미사용 대휴 발생일 (자동 계산)</h3>
+              <span class="text-[11px] font-semibold text-emerald-700 tabular-nums">${unusedComp.length}건</span>
+            </div>
+            ${unusedComp.length === 0 ? `<p class="text-xs text-slate-400">미사용 대체휴가 발생일이 없습니다.</p>` : `
+              <div class="flex flex-wrap gap-1.5">
+                ${unusedComp.map((u) => `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-emerald-200 text-xs font-medium text-slate-700 tabular-nums">${escapeHtml(u.date)} <span class="text-[11px] font-bold text-emerald-600">(${formatNum(u.remaining)}일)</span></span>`).join('')}
+              </div>`}
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-xs font-bold text-slate-800">휴가 상세 내역 (${empRecs.length}건)</h3>
+              <div class="inline-flex bg-slate-100 p-0.5 rounded-lg text-[11px]">
+                <button id="drawer-filter-all" class="px-2.5 py-1 rounded-md font-semibold ${state.detailYearFilter === 'all' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500'}">전체 연도</button>
+                <button id="drawer-filter-yr" class="px-2.5 py-1 rounded-md font-semibold ${state.detailYearFilter === String(state.selectedYear) ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500'}">${state.selectedYear}년만</button>
+              </div>
+            </div>
+            <div class="space-y-2">
+              ${empRecs.map((r) => `
+                <div class="p-3 rounded-xl border border-slate-200/80 flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="text-xs font-bold text-slate-800 tabular-nums">${escapeHtml(r.startDate)}${r.endDate && r.endDate !== r.startDate ? ` ~ ${escapeHtml(r.endDate)}` : ''}</span>
+                      <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${r.category === '연차' ? 'bg-indigo-50 text-indigo-700' : 'bg-teal-50 text-teal-700'}">${escapeHtml(r.category)}</span>
+                      ${renderTypeBadge(r.type)}
+                      <span class="text-[11px] text-slate-400">${escapeHtml(r.unit)}</span>
+                    </div>
+                    <div class="text-xs text-slate-600 mt-1 truncate">
+                      ${escapeHtml(r.reason || '-')}
+                      ${r.compOriginDate ? `<span class="ml-1.5 text-[11px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">발생일: ${escapeHtml(r.compOriginDate)}</span>` : ''}
+                    </div>
+                    ${r.note ? `<div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(r.note)}</div>` : ''}
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <span class="text-sm font-bold tabular-nums ${r.appliedDays > 0 ? 'text-emerald-600' : 'text-rose-600'}">${r.appliedDays > 0 ? '+' + formatNum(r.appliedDays) : formatNum(r.appliedDays)}일</span>
+                    <button class="drawer-edit-btn px-1.5 py-1 text-xs text-slate-400 hover:text-indigo-600" data-id="${escapeHtml(r.id)}">수정</button>
+                    <button class="drawer-del-btn px-1.5 py-1 text-xs text-slate-400 hover:text-rose-600" data-id="${escapeHtml(r.id)}">삭제</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>`;
+
+      backdrop.classList.remove("hidden");
+      document.getElementById("drawer-close-btn").onclick = () => { state.detailEmployee = null; backdrop.classList.add("hidden"); };
+      document.getElementById("drawer-add-btn").onclick = () => openLeaveModal({ presetEmployee: empName });
+      document.getElementById("drawer-filter-all").onclick = () => { state.detailYearFilter = 'all'; renderDetailDrawer(); };
+      document.getElementById("drawer-filter-yr").onclick = () => { state.detailYearFilter = String(state.selectedYear); renderDetailDrawer(); };
+      panel.querySelectorAll(".drawer-edit-btn").forEach((b) => {
+        b.onclick = () => {
+          const rec = state.records.find((x) => x.id === b.dataset.id);
+          if (rec) openLeaveModal({ editingRecord: rec });
+        };
+      });
+      panel.querySelectorAll(".drawer-del-btn").forEach((b) => {
+        b.onclick = () => {
+          const rec = enriched.find((x) => x.id === b.dataset.id);
+          if (rec) requestDeleteRecord(rec);
+        };
+      });
+    }
+
+    // =========================================================================
+    // Leave Registration / Edit Modal
+    // =========================================================================
+    function openLeaveModal({ editingRecord = null, presetEmployee = '' } = {}) {
+      const isEdit = Boolean(editingRecord);
+      const todayYMD = toYMD(new Date());
+      const form = {
+        type: editingRecord?.type || '사용',
+        category: editingRecord?.category || '연차',
+        multiMode: false,
+        selectedNames: editingRecord?.name ? [editingRecord.name] : presetEmployee ? [presetEmployee] : [state.employees[0]?.name || ''],
+        startDate: editingRecord?.startDate || todayYMD,
+        endDate: editingRecord?.endDate ?? (editingRecord?.startDate || todayYMD),
+        unit: editingRecord?.unit || '종일',
+        directInput: (editingRecord?.directInput !== undefined && editingRecord?.directInput !== '') ? String(editingRecord.directInput) : '',
+        compOriginDate: editingRecord?.compOriginDate || '',
+        reason: editingRecord?.reason || getDefaultReason(editingRecord?.category || '연차', editingRecord?.type || '사용', editingRecord?.unit || '종일'),
+        note: editingRecord?.note || ''
+      };
+
+      const backdrop = document.getElementById("leave-modal-backdrop");
+      const panel = document.getElementById("leave-modal-panel");
+
+      function renderForm() {
+        const showDirect = (form.category === '연차' && form.type === '발생') || ['수당지급', '이월', '소멸'].includes(form.type) || form.unit === '기타';
+        if (!showDirect) form.directInput = '';
+        if (isEdit || form.type !== '발생') {
+          form.multiMode = false;
+          if (form.selectedNames.length > 1) form.selectedNames = [form.selectedNames[0]];
+        }
+
+        const hSet = getHolidaySet();
+        const preview = enrichRecord({
+          startDate: form.startDate,
+          endDate: form.endDate,
+          name: form.selectedNames[0] || '',
+          category: form.category,
+          type: form.type,
+          unit: form.unit,
+          directInput: form.directInput === '' ? '' : Number(form.directInput)
+        }, hSet);
+        const excluded = Math.max(0, preview.calSpan - preview.span);
+        const unusedComp = (form.category === '대체휴가' && form.type === '사용' && form.selectedNames.length === 1)
+          ? getUnusedCompGrants(form.selectedNames[0]) : [];
+
+        panel.innerHTML = `
+          <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+            <h2 class="text-base font-bold text-slate-900">${isEdit ? '휴가 내역 수정' : '휴가 발생 · 사용 등록'}</h2>
+            <button id="lm-close" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 text-lg leading-none">✕</button>
+          </div>
+          <form id="lm-form" class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+            <!-- Category & Type -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5">휴가 종류</label>
+                <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl">
+                  ${['연차', '대체휴가'].map((c) => `
+                    <button type="button" class="lm-cat-btn py-1.5 rounded-lg text-xs font-semibold ${form.category === c ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600'}" data-val="${c}">${c}</button>
+                  `).join('')}
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5">유형</label>
+                <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl">
+                  ${['사용', '발생', '이월'].map((t) => `
+                    <button type="button" class="lm-type-btn py-1.5 rounded-lg text-xs font-semibold ${form.type === t ? (t === '사용' ? 'bg-rose-600 text-white' : 'bg-emerald-600 text-white') : 'text-slate-600'}" data-val="${t}">${t}</button>
+                  `).join('')}
+                </div>
+                <div class="flex gap-1.5 mt-1.5">
+                  ${['소멸', '수당지급'].map((t) => `
+                    <button type="button" class="lm-type-btn px-2 py-0.5 rounded-md text-[11px] font-medium border ${form.type === t ? 'bg-amber-50 border-amber-300 text-amber-800' : 'bg-white border-slate-200 text-slate-500'}" data-val="${t}">${t}</button>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+
+            <!-- Employee Selector -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="text-xs font-semibold text-slate-600">대상 직원</label>
+                ${!isEdit && form.type === '발생' ? `
+                  <button type="button" id="lm-multi-toggle" class="text-[11px] font-semibold px-2 py-0.5 rounded-md ${form.multiMode ? 'bg-indigo-100 text-indigo-700' : 'text-slate-500 hover:bg-slate-100'}">
+                    ${form.multiMode ? '✓ 복수 선택 중 (일괄 등록)' : '+ 복수 직원 일괄 등록'}
+                  </button>` : ''}
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${state.employees.map((e) => {
+                  const sel = form.selectedNames.includes(e.name);
+                  return `<button type="button" class="lm-emp-btn px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${sel ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'}" data-name="${escapeHtml(e.name)}">${escapeHtml(e.name)}</button>`;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Dates -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5">시작일</label>
+                <input id="lm-start" type="date" required value="${escapeHtml(form.startDate)}" class="w-full px-3 py-2 text-xs font-medium rounded-xl border border-slate-200" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5">종료일</label>
+                <input id="lm-end" type="date" value="${escapeHtml(form.endDate)}" min="${escapeHtml(form.startDate)}" class="w-full px-3 py-2 text-xs font-medium rounded-xl border border-slate-200" />
+              </div>
+            </div>
+
+            <!-- Unit & Smart Direct Input -->
+            <div class="grid grid-cols-1 ${showDirect ? 'sm:grid-cols-3' : ''} gap-3">
+              <div class="${showDirect ? 'sm:col-span-2' : ''}">
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5">단위</label>
+                <div class="grid grid-cols-4 gap-1 bg-slate-100 p-1 rounded-xl">
+                  ${[
+                    { k: '종일', l: '종일' },
+                    { k: '반차', l: '반차' },
+                    { k: '2시간', l: '2시간' },
+                    { k: '기타', l: '기타(직접)' }
+                  ].map((u) => `
+                    <button type="button" class="lm-unit-btn py-1.5 rounded-lg text-xs font-semibold ${form.unit === u.k ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600'}" data-val="${u.k}">${u.l}</button>
+                  `).join('')}
+                </div>
+              </div>
+              ${showDirect ? `
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1.5">직접입력 (일수)</label>
+                  <input id="lm-direct" type="number" step="0.25" placeholder="예: 15" value="${escapeHtml(form.directInput)}" class="w-full px-3 py-2 text-xs font-medium rounded-xl border border-indigo-300 bg-indigo-50/30 tabular-nums" />
+                </div>` : ''}
+            </div>
+
+            <!-- Live Calculation Preview -->
+            <div class="p-3.5 rounded-xl border text-xs flex items-center justify-between font-bold ${preview.appliedDays > 0 ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900' : 'bg-indigo-50/70 border-indigo-200 text-indigo-900'}">
+              <span>${showDirect && form.directInput !== '' ? `직접 입력 ${formatNum(preview.days)}일` : form.type === '사용' ? `주말·공휴일 자동 제외: ${formatNum(preview.days)}일${excluded > 0 ? ` (휴일 ${excluded}일 제외)` : ''}` : `달력일 ${preview.span}일 (${form.category} ${form.type})`}</span>
+              <span class="tabular-nums text-sm">적용 ${preview.appliedDays > 0 ? '+' + formatNum(preview.appliedDays) : formatNum(preview.appliedDays)}일</span>
+            </div>
+
+            <!-- Unused Comp Origin Dates -->
+            ${form.category === '대체휴가' && form.type === '사용' ? `
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                <label class="block text-xs font-semibold text-slate-700">대휴 발생일자 (선택)</label>
+                ${unusedComp.length > 0 ? `
+                  <div class="flex flex-wrap gap-1.5">
+                    ${unusedComp.map((u) => `
+                      <button type="button" class="lm-comp-chip px-2 py-1 rounded-lg text-[11px] font-semibold border tabular-nums ${form.compOriginDate === u.date ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-400'}" data-date="${escapeHtml(u.date)}">${escapeHtml(u.date)} (${formatNum(u.remaining)}일)</button>
+                    `).join('')}
+                  </div>` : ''}
+                <input id="lm-comp-origin" type="date" value="${escapeHtml(form.compOriginDate)}" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white" />
+              </div>` : ''}
+
+            <!-- 구분 (Reason) -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">구분</label>
+              <input id="lm-reason" type="text" value="${escapeHtml(form.reason)}" placeholder="구분을 입력하세요" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white" />
+            </div>
+
+            <!-- Note -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">비고 (선택)</label>
+              <input id="lm-note" type="text" value="${escapeHtml(form.note)}" placeholder="추가 메모가 있다면 입력하세요" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white" />
+            </div>
+
+            <div class="pt-2 flex items-center justify-end gap-2">
+              <button type="button" id="lm-cancel" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">취소</button>
+              <button type="submit" ${form.selectedNames.length === 0 ? 'disabled' : ''} class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 shadow-sm">
+                ${isEdit ? '수정 내용 저장' : form.selectedNames.length > 1 ? `${form.selectedNames.length}명 일괄 등록` : '휴가 등록하기'}
+              </button>
+            </div>
+          </form>`;
+
+        // Bind events
+        document.getElementById("lm-close").onclick = () => backdrop.classList.add("hidden");
+        document.getElementById("lm-cancel").onclick = () => backdrop.classList.add("hidden");
+
+        panel.querySelectorAll(".lm-cat-btn").forEach((b) => {
+          b.onclick = () => {
+            form.category = b.dataset.val;
+            form.reason = getDefaultReason(form.category, form.type, form.unit);
+            renderForm();
+          };
+        });
+        panel.querySelectorAll(".lm-type-btn").forEach((b) => {
+          b.onclick = () => {
+            form.type = b.dataset.val;
+            form.reason = getDefaultReason(form.category, form.type, form.unit);
+            renderForm();
+          };
+        });
+        const multiBtn = document.getElementById("lm-multi-toggle");
+        if (multiBtn) {
+          multiBtn.onclick = () => { form.multiMode = !form.multiMode; renderForm(); };
+        }
+        panel.querySelectorAll(".lm-emp-btn").forEach((b) => {
+          b.onclick = () => {
+            const n = b.dataset.name;
+            if (!form.multiMode) form.selectedNames = [n];
+            else form.selectedNames = form.selectedNames.includes(n) ? form.selectedNames.filter((x) => x !== n) : [...form.selectedNames, n];
+            renderForm();
+          };
+        });
+        document.getElementById("lm-start").onchange = (e) => {
+          form.startDate = e.target.value;
+          if (!form.endDate || form.endDate < form.startDate) form.endDate = form.startDate;
+          renderForm();
+        };
+        document.getElementById("lm-end").onchange = (e) => { form.endDate = e.target.value; renderForm(); };
+        panel.querySelectorAll(".lm-unit-btn").forEach((b) => {
+          b.onclick = () => {
+            form.unit = b.dataset.val;
+            form.reason = getDefaultReason(form.category, form.type, form.unit);
+            renderForm();
+          };
+        });
+        const directEl = document.getElementById("lm-direct");
+        if (directEl) directEl.oninput = (e) => { form.directInput = e.target.value; };
+        panel.querySelectorAll(".lm-comp-chip").forEach((b) => {
+          b.onclick = () => { form.compOriginDate = b.dataset.date; renderForm(); };
+        });
+        const compOriginEl = document.getElementById("lm-comp-origin");
+        if (compOriginEl) compOriginEl.onchange = (e) => { form.compOriginDate = e.target.value; };
+        document.getElementById("lm-reason").oninput = (e) => { form.reason = e.target.value; };
+        document.getElementById("lm-note").oninput = (e) => { form.note = e.target.value; };
+
+        document.getElementById("lm-form").onsubmit = async (e) => {
+          e.preventDefault();
+          if (!form.startDate || form.selectedNames.length === 0) return;
+          const entries = form.selectedNames.map((empName, idx) => ({
+            id: isEdit ? editingRecord.id : `rec-${Date.now()}-${idx}`,
+            startDate: form.startDate,
+            endDate: form.endDate || '',
+            name: empName,
+            category: form.category,
+            type: form.type,
+            unit: showDirect && form.directInput !== '' ? '기타' : form.unit,
+            directInput: showDirect && form.directInput !== '' ? Number(form.directInput) : '',
+            reason: form.reason.trim() || getDefaultReason(form.category, form.type, form.unit),
+            compOriginDate: (form.category === '대체휴가' && form.type === '사용') ? form.compOriginDate : '',
+            note: form.note.trim()
+          }));
+
+          if (isEdit) {
+            state.records = state.records.map((r) => r.id === editingRecord.id ? entries[0] : r);
+            showToast("휴가 내역이 수정되었습니다.");
+          } else {
+            state.records = [...state.records, ...entries];
+            showToast(entries.length > 1 ? `${entries.length}건이 일괄 등록되었습니다.` : "휴가 내역이 등록되었습니다.");
+          }
+          backdrop.classList.add("hidden");
+          await persistState();
+        };
+      }
+
+      backdrop.classList.remove("hidden");
+      renderForm();
+    }
+
+    // =========================================================================
+    // Batch Payout Settlement Modal (수당 지급 정산)
+    // =========================================================================
+    function openPayoutModal() {
+      let targetYear = state.selectedYear;
+      let settlementDate = `${targetYear}-12-31`;
+      let rows = [];
+
+      const backdrop = document.getElementById("payout-modal-backdrop");
+      const panel = document.getElementById("payout-modal-panel");
+
+      function buildRows() {
+        settlementDate = `${targetYear}-12-31`;
+        const summaries = computeSummariesForYear(targetYear).filter((e) => e.status === '재직');
+        rows = summaries.map((s) => ({
+          name: s.name,
+          position: s.position,
+          remAnnual: s.annualRemaining,
+          remComp: s.compRemaining,
+          payAnnual: s.annualRemaining > 0 ? String(s.annualRemaining) : '0',
+          payComp: s.compRemaining > 0 ? String(s.compRemaining) : '0',
+          checked: s.annualRemaining > 0 || s.compRemaining > 0
+        }));
+      }
+
+      function renderModal() {
+        const selectedCount = rows.filter((r) => r.checked && (Number(r.payAnnual) > 0 || Number(r.payComp) > 0)).length;
+        panel.innerHTML = `
+          <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+            <h2 class="text-base font-bold text-slate-900">잔여 휴가 수당 지급 일괄 정산</h2>
+            <button id="pm-close" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 text-lg leading-none">✕</button>
+          </div>
+          <form id="pm-form" class="p-6 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-amber-50/70 border border-amber-200/80 rounded-xl p-3.5">
+              <div>
+                <label class="block text-xs font-semibold text-amber-900 mb-1">정산 대상 연도</label>
+                <select id="pm-year" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-amber-200 bg-white">
+                  <option value="2026" ${targetYear === 2026 ? 'selected' : ''}>2026년</option>
+                  <option value="2027" ${targetYear === 2027 ? 'selected' : ''}>2027년</option>
+                  <option value="2028" ${targetYear === 2028 ? 'selected' : ''}>2028년</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-amber-900 mb-1">정산 기준일자</label>
+                <input id="pm-date" type="date" required value="${escapeHtml(settlementDate)}" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-amber-200 bg-white" />
+              </div>
+              <p class="sm:col-span-2 text-[11px] text-amber-800">※ ${targetYear}년 잔여 휴가를 0으로 정산하려면 반드시 ${targetYear}년 날짜(예: ${targetYear}-12-31)로 등록하세요.</p>
+            </div>
+
+            <div class="border border-slate-200 rounded-xl overflow-hidden max-h-72 overflow-y-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold whitespace-nowrap">
+                    <th class="py-2.5 px-3 text-center">선택</th>
+                    <th class="py-2.5 px-3">성명 / 직급</th>
+                    <th class="py-2.5 px-3 text-right">잔여 연차</th>
+                    <th class="py-2.5 px-3 text-right">연차 정산</th>
+                    <th class="py-2.5 px-3 text-right">잔여 대휴</th>
+                    <th class="py-2.5 px-3 text-right">대휴 정산</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${rows.map((r, i) => `
+                    <tr class="${r.checked ? 'bg-white' : 'bg-slate-50/50 opacity-60'}">
+                      <td class="py-2.5 px-3 text-center"><input type="checkbox" class="pm-chk rounded border-slate-300" data-idx="${i}" ${r.checked ? 'checked' : ''} /></td>
+                      <td class="py-2.5 px-3 font-semibold text-slate-800 whitespace-nowrap">${escapeHtml(r.name)} <span class="text-slate-400 font-normal">${escapeHtml(r.position)}</span></td>
+                      <td class="py-2.5 px-3 text-right tabular-nums text-indigo-700 font-semibold">${formatNum(r.remAnnual)}일</td>
+                      <td class="py-2.5 px-3 text-right"><input type="number" step="0.25" min="0" class="pm-ann w-20 px-2 py-1 text-right tabular-nums rounded-lg border border-slate-200" data-idx="${i}" value="${escapeHtml(r.payAnnual)}" ${!r.checked ? 'disabled' : ''} /></td>
+                      <td class="py-2.5 px-3 text-right tabular-nums text-emerald-700 font-semibold">${formatNum(r.remComp)}일</td>
+                      <td class="py-2.5 px-3 text-right"><input type="number" step="0.25" min="0" class="pm-comp w-20 px-2 py-1 text-right tabular-nums rounded-lg border border-slate-200" data-idx="${i}" value="${escapeHtml(r.payComp)}" ${!r.checked ? 'disabled' : ''} /></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+
+            <div class="pt-2 flex items-center justify-end gap-2">
+              <button type="button" id="pm-cancel" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">취소</button>
+              <button type="submit" ${selectedCount === 0 ? 'disabled' : ''} class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-amber-600 text-white hover:bg-amber-700 disabled:opacity-50 shadow-sm">
+                선택 인원(${selectedCount}명) 수당지급 일괄 등록
+              </button>
+            </div>
+          </form>`;
+
+        document.getElementById("pm-close").onclick = () => backdrop.classList.add("hidden");
+        document.getElementById("pm-cancel").onclick = () => backdrop.classList.add("hidden");
+        document.getElementById("pm-year").onchange = (e) => { targetYear = Number(e.target.value); buildRows(); renderModal(); };
+        document.getElementById("pm-date").onchange = (e) => { settlementDate = e.target.value; };
+        panel.querySelectorAll(".pm-chk").forEach((el) => {
+          el.onchange = (e) => { rows[Number(el.dataset.idx)].checked = e.target.checked; renderModal(); };
+        });
+        panel.querySelectorAll(".pm-ann").forEach((el) => {
+          el.oninput = (e) => { rows[Number(el.dataset.idx)].payAnnual = e.target.value; };
+        });
+        panel.querySelectorAll(".pm-comp").forEach((el) => {
+          el.oninput = (e) => { rows[Number(el.dataset.idx)].payComp = e.target.value; };
+        });
+
+        document.getElementById("pm-form").onsubmit = async (e) => {
+          e.preventDefault();
+          const entries = [];
+          const ts = Date.now();
+          rows.forEach((r, idx) => {
+            if (!r.checked) return;
+            const aVal = Number(r.payAnnual);
+            const cVal = Number(r.payComp);
+            if (aVal > 0) {
+              entries.push({
+                id: `pay-a-${ts}-${idx}`, startDate: settlementDate, endDate: settlementDate,
+                name: r.name, category: '연차', type: '수당지급', unit: '기타',
+                directInput: round2(aVal), reason: '미사용 수당정산', compOriginDate: '', note: `${targetYear}년 잔여 연차 수당 정산`
+              });
+            }
+            if (cVal > 0) {
+              entries.push({
+                id: `pay-c-${ts}-${idx}`, startDate: settlementDate, endDate: settlementDate,
+                name: r.name, category: '대체휴가', type: '수당지급', unit: '기타',
+                directInput: round2(cVal), reason: '미사용 수당정산', compOriginDate: '', note: `${targetYear}년 잔여 대휴 수당 정산`
+              });
+            }
+          });
+          if (entries.length === 0) return;
+          state.records = [...state.records, ...entries];
+          backdrop.classList.add("hidden");
+          await persistState();
+          showToast(`수당 지급 정산 ${entries.length}건이 일괄 등록되었습니다.`);
+        };
+      }
+
+      buildRows();
+      backdrop.classList.remove("hidden");
+      renderModal();
+    }
+
+    function requestDeleteRecord(rec) {
+      openConfirm({
+        title: '휴가 내역 삭제',
+        message: `${rec.name}님의 ${rec.startDate} ${rec.category} ${rec.type} (${formatNum(rec.days)}일) 내역을 삭제하시겠습니까?`,
+        confirmText: '삭제',
+        danger: true,
+        onConfirm: async () => {
+          state.records = state.records.filter((r) => r.id !== rec.id);
+          await persistState();
+          showToast("내역이 삭제되었습니다.");
+        }
+      });
+    }
+
+    // =========================================================================
+    // Excel Export & Import (SheetJS)
+    // =========================================================================
+    function safeFilePrefix() {
+      return APP_TITLE.replace(/[\\/:*?"<>|·\s]+/g, '_').replace(/^_+|_+$/g, '');
+    }
+
+    function exportFullWorkbook() {
+      if (!window.XLSX) return showToast("엑셀 모듈 로딩 중입니다.", "error");
+      const XLSX = window.XLSX;
+      const wb = XLSX.utils.book_new();
+      const todayStr = toYMD(new Date()).replace(/-/g, '');
+      const enriched = getEnrichedRecords();
+      const summaries = computeSummariesForYear(state.selectedYear, enriched);
+
+      // 1) Summary Sheet
+      const summaryRows = [
+        [`${APP_TITLE} (${state.selectedYear}년 현황)`],
+        [''],
+        ['조회 연도', state.selectedYear],
+        [''],
+        ['성명','직급','연차 발생','연차 사용','연차 잔여(A)','대휴 발생','대휴 사용','대휴 누적잔여(B)','총 잔여(A+B)','1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월']
+      ];
+      summaries.forEach((s) => {
+        summaryRows.push([
+          s.name, s.position, s.annualGrant, s.annualUsed, s.annualRemaining,
+          s.compGrant, s.compUsed, s.compRemaining, s.totalRemaining, ...s.monthlyAnnual
+        ]);
+      });
+      const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
+      XLSX.utils.book_append_sheet(wb, wsSummary, 'Summary');
+
+      // 2) RAW Sheet
+      const rawRows = [
+        ['시작일','종료일','성명','휴가 종류','유형','단위','직접입력','구분','대휴 발생일자','연도','월','일수','적용일수','비고'],
+        ...enriched.map((r) => [
+          r.startDate, r.endDate || '', r.name, r.category, r.type, r.unit,
+          r.directInput === '' ? '' : Number(r.directInput), r.reason || '', r.compOriginDate || '',
+          r.year, r.month, r.days, r.appliedDays, r.note || ''
+        ])
+      ];
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rawRows), 'RAW');
+
+      // 3) Master Sheet
+      const masterRows = [['성명','직급','입사일자','재직상태','비고','','공휴일 날짜','공휴일명']];
+      const maxLen = Math.max(state.employees.length, state.holidays.length);
+      for (let i = 0; i < maxLen; i++) {
+        const e = state.employees[i];
+        const h = state.holidays[i];
+        masterRows.push([e ? e.name : '', e ? e.position : '', e ? e.hireDate : '', e ? e.status : '', e ? (e.note || '') : '', '', h ? h.date : '', h ? h.name : '']);
+      }
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(masterRows), 'Master');
+
+      const filename = `${safeFilePrefix()}_관리대장_${todayStr}.xlsx`;
+      XLSX.writeFile(wb, filename);
+      showToast(`${filename} 다운로드 완료`);
+    }
+
+    function exportRawOnly(onlyFiltered = false) {
+      if (!window.XLSX) return showToast("엑셀 모듈 로딩 중입니다.", "error");
+      const XLSX = window.XLSX;
+      const target = onlyFiltered ? [...getFilteredRawRecords()].reverse() : getEnrichedRecords();
+      const todayStr = toYMD(new Date()).replace(/-/g, '');
+      const rows = [
+        ['시작일','종료일','성명','휴가 종류','유형','단위','직접입력','구분','대휴 발생일자','연도','월','일수','적용일수','비고'],
+        ...target.map((r) => [
+          r.startDate, r.endDate || '', r.name, r.category, r.type, r.unit,
+          r.directInput === '' ? '' : Number(r.directInput), r.reason || '', r.compOriginDate || '',
+          r.year, r.month, r.days, r.appliedDays, r.note || ''
+        ])
+      ];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'RAW');
+      const filename = `${safeFilePrefix()}_RAW_${todayStr}.xlsx`;
+      XLSX.writeFile(wb, filename);
+      showToast(`${filename} (${target.length}건) 다운로드 완료`);
+    }
+
+    document.getElementById("excel-file-input").onchange = (e) => {
+      const file = e.target.files?.[0];
+      if (!file || !window.XLSX) return;
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        try {
+          const XLSX = window.XLSX;
+          const wb = XLSX.read(evt.target.result, { type: 'array' });
+          const rawSheetName = wb.SheetNames.find((n) => n.toUpperCase() === 'RAW') || wb.SheetNames[0];
+          const json = XLSX.utils.sheet_to_json(wb.Sheets[rawSheetName], { defval: '' });
+          const parsed = json.map((row, idx) => {
+            const startDate = excelSerialToYMD(row['시작일']);
+            if (!startDate || !row['성명']) return null;
+            const hasNew = row['휴가 종류'] !== undefined;
+            return {
+              id: `imp-${Date.now()}-${idx}`,
+              startDate,
+              endDate: excelSerialToYMD(row['종료일']),
+              name: String(row['성명']).trim(),
+              category: String((hasNew ? row['휴가 종류'] : row['구분']) || '연차').trim(),
+              type: String(row['유형'] || '사용').trim(),
+              unit: String(row['단위'] || '종일').trim(),
+              directInput: row['직접입력'] === '' ? '' : Number(row['직접입력']),
+              reason: String((hasNew ? row['구분'] : row['사유/행사명']) || '').trim(),
+              compOriginDate: excelSerialToYMD(row['대휴 발생일자']),
+              note: String(row['비고'] || '').trim()
+            };
+          }).filter(Boolean);
+
+          if (parsed.length === 0) return showToast("불러올 RAW 데이터가 없습니다.", "error");
+          openConfirm({
+            title: '엑셀 데이터 덮어쓰기',
+            message: `엑셀에서 ${parsed.length}건의 내역을 읽었습니다. 현재 데이터를 교체하시겠습니까?`,
+            confirmText: '교체하기',
+            onConfirm: async () => {
+              state.records = parsed;
+              await persistState();
+              showToast(`${parsed.length}건을 성공적으로 불러왔습니다.`);
+            }
+          });
+        } catch (err) {
+          showToast("엑셀 파일을 읽는 중 오류가 발생했습니다.", "error");
+        } finally {
+          e.target.value = '';
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    };
+
+    // =========================================================================
+    // Global Event Listeners & Boot
+    // =========================================================================
+    document.querySelectorAll(".year-btn").forEach((btn) => {
+      btn.onclick = () => { state.selectedYear = Number(btn.dataset.year); renderAll(); };
+    });
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.onclick = () => { state.activeTab = btn.dataset.tab; renderAll(); };
+    });
+
+    const exportMenu = document.getElementById("export-menu");
+    document.getElementById("btn-export-toggle").onclick = (e) => {
+      e.stopPropagation();
+      exportMenu.classList.toggle("hidden");
+    };
+    document.addEventListener("click", () => exportMenu.classList.add("hidden"));
+    document.getElementById("btn-export-full").onclick = () => { exportMenu.classList.add("hidden"); exportFullWorkbook(); };
+    document.getElementById("btn-export-raw").onclick = () => { exportMenu.classList.add("hidden"); exportRawOnly(false); };
+
+    document.getElementById("btn-open-add").onclick = () => openLeaveModal();
+    document.getElementById("btn-open-payout").onclick = () => openPayoutModal();
+    document.getElementById("detail-drawer-backdrop").onclick = (e) => {
+      if (e.target.id === 'detail-drawer-backdrop') {
+        state.detailEmployee = null;
+        e.target.classList.add("hidden");
+      }
+    };
+
+    // Boot App
+    initStorage();
+  </script>
+</body>
+</html>
