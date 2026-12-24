@@ -61,7 +61,7 @@
                 </span>
               </div>
               <p class="text-xs text-slate-500">
-                누적 데이터 <span id="header-record-count" class="font-semibold text-slate-700 tabular-nums">0건</span> · 실시간 공유 대장
+                누적데이터 <span id="header-record-count" class="font-semibold text-slate-700 tabular-nums">0건</span>
               </p>
             </div>
           </div>
@@ -121,20 +121,24 @@
       </div>
 
       <!-- Navigation Tabs -->
-      <nav class="flex items-center gap-1 -mb-px overflow-x-auto" id="main-tabs">
-        <button data-tab="summary" class="tab-btn inline-flex items-center gap-1.5 px-4 py-3 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 whitespace-nowrap">
-          잔여 현황
-        </button>
-        <button data-tab="monthly" class="tab-btn inline-flex items-center gap-1.5 px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">
-          월별 현황
-        </button>
-        <button data-tab="raw" class="tab-btn inline-flex items-center gap-1.5 px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">
-          상세 내역 (RAW)
-          <span id="tab-raw-badge" class="px-1.5 py-0.5 rounded-md text-[11px] bg-slate-100 text-slate-500 tabular-nums">0</span>
-        </button>
-        <button data-tab="settings" class="tab-btn inline-flex items-center gap-1.5 px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">
-          설정
-        </button>
+      <nav class="flex items-center justify-between gap-2 -mb-px overflow-x-auto" id="main-tabs">
+        <div class="flex items-center gap-1">
+          <button data-tab="summary" class="tab-btn inline-flex items-center gap-1.5 px-4 py-3 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 whitespace-nowrap">
+            잔여 현황
+          </button>
+          <button data-tab="raw" class="tab-btn inline-flex items-center gap-1.5 px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">
+            상세 내역
+            <span id="tab-raw-badge" class="px-1.5 py-0.5 rounded-md text-[11px] bg-slate-100 text-slate-500 tabular-nums">0</span>
+          </button>
+        </div>
+        <div class="flex items-center gap-1">
+          <button data-tab="monthly" class="tab-btn inline-flex items-center gap-1.5 px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">
+            월별 현황
+          </button>
+          <button data-tab="settings" class="tab-btn inline-flex items-center gap-1.5 px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">
+            설정
+          </button>
+        </div>
       </nav>
     </div>
   </header>
@@ -178,10 +182,10 @@
     // =========================================================================
     // ★ [사용자 설정 영역] 제목 변경 및 GitHub Pages용 Firebase 키 입력 ★
     // =========================================================================
-    // 1. 웹앱 제목 (브라우저 탭, 상단 헤더, 다운로드되는 엑셀 파일명에 자동 적용됩니다)
-    const APP_TITLE = "A-Works OOO : 연차 · 대체휴가";
+    // 1. 웹앱 제목 (브라우저 탭, 상단 헤더, 다운로드되는 엑셀 파일명)
+    const APP_TITLE = "A-Works OOO : 연차 · 대체휴가 관리";
 
-    // 2. GitHub Pages 배포 시 본인 Firebase 프로젝트의 firebaseConfig 값을 아래에 붙여넣으세요.
+    // 2. GitHub Pages 배포 시 본인 Firebase 프로젝트의 firebaseConfig 값.
     const MANUAL_FIREBASE_CONFIG = {
       apiKey: "AIzaSyB0s-qHYfIdS4JmNHb8nN3o7d2p7GNsZBQ",
       authDomain: "aworks-345fc.firebaseapp.com",
@@ -242,7 +246,7 @@
       selectedYear: 2027,
       activeTab: 'summary', // 'summary' | 'monthly' | 'raw' | 'settings'
       monthlyCategory: '연차',
-      rawFilters: { year: 'all', name: 'all', category: 'all', type: 'all', search: '' },
+      rawFilters: { year: 'all', name: 'all', category: 'all', type: 'all' },
       detailEmployee: null,
       detailYearFilter: 'all',
       syncMode: 'connecting' // 'connecting' | 'cloud' | 'saving' | 'local'
@@ -690,7 +694,7 @@
         <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
           <div class="px-5 py-4 border-b border-slate-100">
             <h2 class="text-base font-bold text-slate-900">${state.selectedYear}년 직원별 잔여 연차 · 대체휴가 현황</h2>
-            <p class="text-xs text-slate-500 mt-0.5">대체휴가 잔여는 ${state.selectedYear}년 이하 누적(이월 포함) 기준이며, 직원을 클릭하면 미사용 대휴 발생일과 상세 내역을 볼 수 있습니다.</p>
+            <p class="text-xs text-slate-500 mt-0.5">대체 휴가 잔여는 누적 기준, 성명 클릭 시 상세 내역 확인 가능</p>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
@@ -784,7 +788,7 @@
           <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 class="text-base font-bold text-slate-900">${state.selectedYear}년 월별 휴가 사용 현황 (1~12월)</h2>
-              <p class="text-xs text-slate-500 mt-0.5">선택한 연도의 월별 실제 사용 일수 집계표입니다.</p>
+              <p class="text-xs text-slate-500 mt-0.5">선택한 연도의 월별 실제 사용 일수 집계</p>
             </div>
             <div class="inline-flex bg-slate-100 p-1 rounded-xl self-start">
               ${['연차', '대체휴가'].map((cat) => `
@@ -839,16 +843,11 @@
     // =========================================================================
     function getFilteredRawRecords() {
       const f = state.rawFilters;
-      const q = f.search.trim().toLowerCase();
       return [...getEnrichedRecords()].reverse().filter((r) => {
         if (f.year !== 'all' && String(r.year) !== String(f.year)) return false;
         if (f.name !== 'all' && r.name !== f.name) return false;
         if (f.category !== 'all' && r.category !== f.category) return false;
         if (f.type !== 'all' && r.type !== f.type) return false;
-        if (q) {
-          const hay = `${r.name} ${r.reason} ${r.note} ${r.startDate} ${r.compOriginDate}`.toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
         return true;
       });
     }
@@ -861,7 +860,6 @@
         <div class="space-y-4">
           <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-2">
-              <input id="raw-search" type="text" value="${escapeHtml(f.search)}" placeholder="구분, 비고, 날짜 검색..." class="w-full sm:w-48 px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-indigo-500" />
               <select id="raw-year" class="px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 bg-white">
                 <option value="all" ${f.year === 'all' ? 'selected' : ''}>전체 연도</option>
                 <option value="2026" ${f.year === '2026' ? 'selected' : ''}>2026년</option>
@@ -933,7 +931,6 @@
           </div>
         </div>`;
 
-      document.getElementById("raw-search").oninput = (e) => { state.rawFilters.search = e.target.value; renderRawTab(container); };
       document.getElementById("raw-year").onchange = (e) => { state.rawFilters.year = e.target.value; renderRawTab(container); };
       document.getElementById("raw-name").onchange = (e) => { state.rawFilters.name = e.target.value; renderRawTab(container); };
       document.getElementById("raw-cat").onchange = (e) => { state.rawFilters.category = e.target.value; renderRawTab(container); };
